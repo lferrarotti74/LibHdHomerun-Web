@@ -1,0 +1,41 @@
+services:
+  api-service:
+    build:
+      context: .
+      dockerfile: api-service/Dockerfile
+    container_name: hdhomerun-api
+    ports:
+      - "${API_PORT:-8000}:8000"
+    user: "1001:1001"
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    environment:
+      - PYTHONUNBUFFERED=1
+      - LD_LIBRARY_PATH=/libhdhomerun
+      - HDHOMERUN_BIN=/libhdhomerun/hdhomerun_config
+    volumes:
+      - ./api-service:/app
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://127.0.0.1:8000/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 10s
+    restart: unless-stopped
+
+  web-ui:
+    build:
+      context: ./web-ui
+      dockerfile: Dockerfile
+    container_name: hdhomerun-web
+    environment:
+      NEXT_PUBLIC_API_BASE: ${WEB_API_BASE:-http://hdhomerun-api:8000}
+    ports:
+      - "${WEB_PORT:-3000}:3000"
+    volumes:
+      - ./web-ui:/app
+    depends_on:
+      - api-service
+    restart: unless-stopped

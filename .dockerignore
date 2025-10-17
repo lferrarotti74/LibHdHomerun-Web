@@ -1,0 +1,20 @@
+# Global ignores for multi-service builds from repo root
+.git
+.gitignore
+
+# Python caches
+**/__pycache__/
+**/*.py[cod]
+**/*.pyo
+
+# Web UI artifacts (built in /web-ui)
+web-ui/node_modules
+web-ui/.next
+web-ui/.cache
+web-ui/dist
+web-ui/coverage
+
+# Logs and editor junk
+**/*.log
+.DS_Store
+*.swp

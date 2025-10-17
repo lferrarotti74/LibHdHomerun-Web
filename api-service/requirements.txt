@@ -1,0 +1,4 @@
+fastapi
+uvicorn[standard]
+pydantic
+sse-starlette

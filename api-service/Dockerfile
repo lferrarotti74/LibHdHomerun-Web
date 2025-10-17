@@ -1,0 +1,45 @@
+# Option 2: Use existing base image with libhdhomerun compiled
+ARG BASE_REF=lferrarotti74/libhdhomerun-docker:latest
+FROM ${BASE_REF}
+
+# Build metadata (populated by CI or overridden via --build-arg)
+ARG VCS_REF=local
+ARG BUILD_DATE=unknown
+ARG VERSION=dev
+ARG REPO_URL=https://example.com/your-repo
+ARG BASE_DIGEST=unset
+
+# OCI image labels for provenance
+LABEL org.opencontainers.image.title="HDHomeRun API Service" \
+      org.opencontainers.image.description="FastAPI wrapper for libhdhomerun." \
+      org.opencontainers.image.source="${REPO_URL}" \
+      org.opencontainers.image.version="${VERSION}" \
+      org.opencontainers.image.revision="${VCS_REF}" \
+      org.opencontainers.image.created="${BUILD_DATE}" \
+      org.opencontainers.image.base.digest="${BASE_DIGEST}"
+
+USER root
+# Ensure Python and curl are available (base image is Ubuntu)
+RUN apt-get update && apt-get install -y python3 python3-pip python3-venv curl && rm -rf /var/lib/apt/lists/*
+# Create and use a virtualenv to avoid PEP 668 restrictions
+RUN python3 -m venv /opt/venv
+ENV PATH="/opt/venv/bin:$PATH"
+
+ENV LD_LIBRARY_PATH=/libhdhomerun
+ENV HDHOMERUN_BIN=/libhdhomerun/hdhomerun_config
+
+WORKDIR /app
+COPY api-service/requirements.txt /app/requirements.txt
+RUN /opt/venv/bin/pip install --no-cache-dir -r /app/requirements.txt
+
+COPY api-service/libhdhomerun_api.py /app/libhdhomerun_api.py
+COPY api-service/main.py /app/main.py
+
+RUN chown -R 1001:1001 /app
+
+USER 1001:1001
+
+EXPOSE 8000
+
+# Enable hot-reload for development
+CMD ["uvicorn", "main:app", "--reload", "--host", "0.0.0.0", "--port", "8000"]

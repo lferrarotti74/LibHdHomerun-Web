@@ -1,0 +1,63 @@
+# LibHDHomeRun Web — API + UI Dev Stack
+
+A modular development stack that exposes SiliconDust HDHomeRun device controls over HTTP, SSE, and WebSocket, with a Next.js dashboard for monitoring and lineup scans.
+
+## Services & Stack
+- `api-service` — FastAPI on Python; wraps `libhdhomerun` via `hdhomerun_config`.
+- `web-ui` — Next.js (App Router) dashboard.
+- Orchestration — Docker Compose for hot-reload dev.
+
+## Quick Start
+- `docker compose up --build`
+- API docs: `http://localhost:8000/docs`
+- Web UI: `http://localhost:3000`
+- Device page (example): `http://localhost:3000/device?ip=<device-ip>&scan=1`
+
+## Project Structure
+- `api-service/` — FastAPI app
+  - `main.py` — routes (REST + SSE + WS)
+  - `libhdhomerun_api.py` — CLI wrapper and parsers
+  - `Dockerfile`, `requirements.txt`
+- `web-ui/` — Next.js app
+  - `src/app/device/page.tsx` — device view
+  - `src/app/device/ScanProgress.tsx` — lineup scan UI (SSE + polling)
+  - `src/app/device/AutoRefresh.tsx`, `RestartButton.tsx`
+  - `Dockerfile`, `.gitignore`, `package.json`
+- `docker-compose.yml` — two services (ports `8000`, `3000`)
+- `hdhome_run_service_architecture.md` — design notes
+- `.dockerignore` — added to slim build contexts
+
+## Communications
+- REST (examples)
+  - `GET /devices` — discover devices
+  - `GET /tuner/status?device=&tuner=` — tuner status
+  - `POST /tuner/channel?device=&tuner=&channel=` — tune channel
+  - `GET /tuner/scan/{start|stop|status}?device=&tuner=` — channel scan control
+  - `GET /lineup/scan?device=` — raw lineup scan state
+  - `GET /lineup/scan/parsed?device=` — parsed scan progress
+  - `POST /lineup/scan/start?ip=&source=` — start full lineup scan via device HTTP
+- SSE
+  - `GET /events/sse?device=&tuner=&interval=` — periodic tuner status
+  - `GET /lineup/scan/sse?ip=&source=&interval=` — start lineup scan, stream progress until complete
+- WebSocket
+  - `WS /ws/tuner` — send `{"device":"<id|ip>","tuner":0}`; receive status updates
+
+## Web UI Behavior
+- Device page reads `ip` and `scan=1` to display Maintenance.
+- Lineup scan starts once and streams via SSE; robust polling fallback (`/lineup/scan/parsed`) keeps progress visible even if SSE is unavailable.
+- During scans, tuner live updates are paused and a banner is shown; they resume automatically after completion.
+- Client API base resolves to `http://<browser-host>:8000` at runtime to avoid mixed-host SSE issues; server-side falls back to `NEXT_PUBLIC_API_BASE`.
+
+## Environment & Compose
+- `api-service` env: `HDHOMERUN_BIN=/libhdhomerun/hdhomerun_config`, `LD_LIBRARY_PATH=/libhdhomerun`.
+- `web-ui` env: `NEXT_PUBLIC_API_BASE=http://hdhomerun-api:8000` (internal host); client-side overrides to browser host for SSE/polling.
+- Hot-reload: both services mount source directories.
+
+## Maintenance & Housekeeping
+- `.dockerignore` added at repo root to exclude `node_modules`, build artifacts, caches, and logs from Docker build context.
+- `web-ui/.gitignore` is from the Next.js template; harmless even if this directory isn’t a Git repo. Keep it for future `git init`, or remove if undesired.
+- Consider unifying duplicate routes if needed (e.g., `/tuner/program` appears in two forms for current vs specific program).
+
+## Notes
+- CORS allows all origins (`allow_origins=["*"]`) for development.
+- SSE may show browser `ERR_ABORTED` on certain hosts; polling ensures UI remains responsive.
