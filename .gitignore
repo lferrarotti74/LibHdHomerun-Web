@@ -31,6 +31,8 @@ Thumbs.db
 
 # Environment files (commit intentionally if needed by removing here)
 **/.env*
+# Allow checked-in examples
+!**/.env.example
 
 # Python
 **/__pycache__/
