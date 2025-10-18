@@ -1,0 +1,19 @@
+# Docker build context ignore for web-ui
+# Prevent copying host-installed modules and build artifacts
+
+node_modules
+.next
+out
+dist
+.cache
+coverage
+
+# VCS and editor junk
+.git
+.gitignore
+.DS_Store
+*.log
+*.swp
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
