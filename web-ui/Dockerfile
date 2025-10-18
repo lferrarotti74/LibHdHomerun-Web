@@ -21,6 +21,6 @@ COPY package.json package-lock.json ./
 RUN npm config set bin-links true && npm ci
 COPY . .
 ENV NODE_ENV=production
-RUN npm run build
+RUN node ./node_modules/next/dist/bin/next build
 EXPOSE 3000
-CMD ["npm", "run", "start"]
+CMD ["node", "./node_modules/next/dist/bin/next", "start"]
