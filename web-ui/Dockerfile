@@ -18,7 +18,7 @@ LABEL org.opencontainers.image.title="HDHomeRun Web UI" \
 
 WORKDIR /app
 COPY package.json package-lock.json ./
-RUN npm ci
+RUN npm config set bin-links true && npm ci
 COPY . .
 ENV NODE_ENV=production
 RUN npm run build
