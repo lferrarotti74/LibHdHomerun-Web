@@ -54,6 +54,11 @@ A modular development stack that exposes SiliconDust HDHomeRun device controls o
 - `NEXT_REDIRECT_BASE` (optional): forces web redirects to use a specific origin (e.g., `http://<host>:3000` or `https://domain`). Compose passes it to the web-ui.
 - Hot-reload: both services mount source directories.
 
+## Versioning & Deployment
+- The image version lives in the `VERSION` file and is shown in the Web UI footer (`vX.Y.Z (<git hash>)`).
+- Release: `make bump V=vX.Y.Z`, commit, `git push`; on the host `git pull && make rebuild-local`.
+- Details, safeguards and rollback: see [RELEASING.md](RELEASING.md) and [Makefile.md](Makefile.md).
+
 ## Maintenance & Housekeeping
 - `.dockerignore` added at repo root to exclude `node_modules`, build artifacts, caches, and logs from Docker build context.
 - `web-ui/.gitignore` is from the Next.js template; harmless even if this directory isn’t a Git repo. Keep it for future `git init`, or remove if undesired.

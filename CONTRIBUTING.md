@@ -67,7 +67,9 @@ Thanks for your interest in contributing! This project exposes HDHomeRun device 
 
 ## Versioning and Tags
 
-- Tag images per service and version, e.g. `yourrepo/hdhomerun-api:v0.1.0`.
+- The version is defined only in the `VERSION` file; bump it with `make bump V=vX.Y.Z`. Never set `TAG` in `.env`.
+- Tag images per service and version, e.g. `yourrepo/hdhomerun-api:v0.1.2`. Version tags are immutable (builds refuse to overwrite them).
+- Release/deploy steps and rollback: see [RELEASING.md](RELEASING.md).
 - Keep `latest` for stable releases; use pre-release tags for testing (e.g., `-rc`).
 
 ## Tests (optional)

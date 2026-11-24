@@ -18,9 +18,13 @@ Version comes only from the `VERSION` file (not overridable via `.env` or CLI). 
 
 ## Build Targets
 
+- `make version` / `make bump V=vX.Y.Z`
+  - Print the current version / set a new one in the `VERSION` file (format validated).
+
 - `make build-api`
   - Builds the API image using `api-service/Dockerfile`.
-  - Tags: `latest` and `$(TAG)`.
+  - Tags: `latest` and `$(TAG)`; passes `VERSION`, `VCS_REF`, `BUILD_DATE` build args.
+  - Refuses to run if `$(IMAGE_API):$(TAG)` / `$(IMAGE_WEB):$(TAG)` already exists (`FORCE=1` overrides).
   - Respects `NO_CACHE` and `PULL`.
 
 - `make build-web`
@@ -95,4 +99,5 @@ Version comes only from the `VERSION` file (not overridable via `.env` or CLI). 
 
 - The Web UI uses `NEXT_PUBLIC_API_BASE` at build time and runtime. Keep it consistent.
 - `docker-compose.local.yml` expects a healthy API before starting the Web UI.
-- Tags `latest` and `$(TAG)` help you track versions; update `TAG` when making significant changes.
+- Tags `latest` and `$(TAG)` help you track versions. Never edit `TAG` directly: change the version with `make bump`.
+- `.env` must not set `TAG` (it is ignored, with a warning). See [RELEASING.md](RELEASING.md) for the full release/deploy workflow.
