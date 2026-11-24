@@ -42,4 +42,5 @@ USER 1001:1001
 EXPOSE 8000
 
 # Enable hot-reload for development
-CMD ["uvicorn", "main:app", "--reload", "--host", "0.0.0.0", "--port", "8000"]
+# CMD ["uvicorn", "main:app", "--reload", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["uvicorn", "main:app", "--no-access-log", "--host", "0.0.0.0", "--port", "8000"]

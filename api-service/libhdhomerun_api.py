@@ -407,6 +407,24 @@ class HDHomeRunCLI:
             raise RuntimeError(f"lineup.json parse error: {e}")
         return {"url": url, "data": data}
 
+    async def get_discover_json(self, ip: str) -> Dict[str, object]:
+        # Fetch http://<ip>/discover.json which includes TunerCount and device metadata
+        url = f"http://{ip}/discover.json"
+        proc = await asyncio.create_subprocess_exec(
+            "curl", "-sS", url,
+            stdout=asyncio.subprocess.PIPE,
+            stderr=asyncio.subprocess.PIPE,
+        )
+        stdout, stderr = await proc.communicate()
+        ok = (proc.returncode == 0)
+        if not ok:
+            raise RuntimeError(f"discover.json fetch failed: {stderr.decode().strip()}")
+        try:
+            data = json.loads(stdout.decode())
+        except Exception as e:
+            raise RuntimeError(f"discover.json parse error: {e}")
+        return {"url": url, "data": data}
+
     async def get_tuner_program_current(self, device: str, tuner: int) -> str:
         # Returns current program selection, if any
         out = await self.get_item_raw(device, f"/tuner{tuner}/program")

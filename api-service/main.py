@@ -1,7 +1,7 @@
 import asyncio
 from typing import List, Dict, Optional
 
-from fastapi import FastAPI, WebSocket, WebSocketDisconnect, Query
+from fastapi import FastAPI, WebSocket, WebSocketDisconnect, Query, Request
 from fastapi.responses import JSONResponse
 from sse_starlette.sse import EventSourceResponse
 
@@ -9,9 +9,24 @@ from libhdhomerun_api import HDHomeRunCLI
 from fastapi.middleware.cors import CORSMiddleware
 
 import json
+import os
 
 app = FastAPI()
 cli = HDHomeRunCLI()
+API_SERVICE_KEY = os.getenv("API_SERVICE_KEY", "")
+
+@app.middleware("http")
+async def api_key_middleware(request: Request, call_next):
+    # Enforce API key if configured, but allow health/readiness without a key
+    if not API_SERVICE_KEY:
+        return await call_next(request)
+    path = request.url.path
+    if path in ("/health", "/readiness"):
+        return await call_next(request)
+    req_key = request.query_params.get("api_key") or request.headers.get("X-API-Key")
+    if req_key != API_SERVICE_KEY:
+        return JSONResponse(status_code=401, content={"error": "unauthorized"})
+    return await call_next(request)
 
 @app.get("/health")
 async def health():
@@ -82,6 +97,12 @@ async def events_sse(device: str, tuner: int = 0, interval: float = 1.0):
 
 @app.websocket("/ws/tuner")
 async def ws_tuner(websocket: WebSocket):
+    # API key check for WebSocket handshake
+    if API_SERVICE_KEY:
+        req_key = websocket.query_params.get("api_key") or websocket.headers.get("X-API-Key")
+        if req_key != API_SERVICE_KEY:
+            await websocket.close(code=1008)
+            return
     await websocket.accept()
     try:
         while True:
@@ -153,6 +174,13 @@ async def lineup_json(ip: str = Query(...)):
     except Exception as e:
         return JSONResponse(status_code=500, content={"error": str(e)})
 
+@app.get("/discover/json")
+async def discover_json(ip: str = Query(...)):
+    try:
+        return await cli.get_discover_json(ip)
+    except Exception as e:
+        return JSONResponse(status_code=500, content={"error": str(e)})
+
 @app.get("/tuner/program")
 async def tuner_program(device: str = Query(...), tuner: int = Query(0)):
     try:
@@ -208,8 +236,10 @@ async def lineup_scan_sse(ip: str = Query(...), source: Optional[str] = Query("A
                     }
                     break
             except Exception as e:
+                # Emit error but keep stream alive; device may report transient states during scan
                 yield {"event": "error", "data": json.dumps({"error": str(e)})}
-                break
+                await asyncio.sleep(interval)
+                continue
             await asyncio.sleep(interval)
     return EventSourceResponse(event_generator())
 

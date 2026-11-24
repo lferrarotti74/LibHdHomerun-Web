@@ -1,73 +1,139 @@
 # Makefile for common tasks
 
-# Registry/repo defaults (override with `make ... REPO=...`)
-REPO ?= yourrepo
-VERSION ?= dev
-DATE := $(shell date -u +%Y-%m-%dT%H:%M:%SZ)
-VCS_REF := $(shell git rev-parse --short HEAD || echo local)
+# Image names and default tag
+IMAGE_API ?= hdhomerun-api
+IMAGE_WEB ?= hdhomerun-web
+TAG ?= v0.1.0
 
-# Base image digests can be set here for provenance labeling
-API_BASE_REF ?= lferrarotti74/libhdhomerun-docker:latest
-WEB_NODE_BASE ?= node:20-bookworm-slim
-API_BASE_DIGEST ?= unset
-WEB_BASE_DIGEST ?= unset
+# Ports and API base used by builds and local runs
+API_PORT ?= 8000
+WEB_PORT ?= 3000
+WEB_API_BASE ?= http://hdhomerun-api:8000
 
-.PHONY: build-api build-web push-api push-web buildx-setup buildx-api buildx-web
+# Build behavior flags
+NO_CACHE ?= 1
+PULL ?= 1
 
+# Derived flags
+NO_CACHE_FLAG := $(if $(NO_CACHE),--no-cache,)
+PULL_FLAG := $(if $(PULL),--pull,)
+
+.PHONY: help build-api build-web build-all compose-build up-local down-local restart-local rebuild-local logs logs-api logs-web prune-cache prune-images prune-all clean-local env health
+
+help:
+	@echo "HDHomeRun Web Workspace — Make targets"
+	@echo ""
+	@echo "Variables (override like VAR=value make <target>):"
+	@echo "  IMAGE_API=$(IMAGE_API)  IMAGE_WEB=$(IMAGE_WEB)  TAG=$(TAG)"
+	@echo "  API_PORT=$(API_PORT)  WEB_PORT=$(WEB_PORT)  WEB_API_BASE=$(WEB_API_BASE)"
+	@echo "  NO_CACHE=$(NO_CACHE) (adds --no-cache)  PULL=$(PULL) (adds --pull)"
+	@echo ""
+	@echo "Build targets:"
+	@echo "  make build-api       # Docker build API image with tags: latest and $(TAG)"
+	@echo "  make build-web       # Docker build Web UI image with tags: latest and $(TAG)"
+	@echo "  make build-all       # Build both API and Web UI"
+	@echo "  make compose-build   # docker-compose.yml build both services (respects NO_CACHE/PULL)"
+	@echo ""
+	@echo "Run targets:"
+	@echo "  make up-local        # Start local stack (docker-compose.local.yml) with prebuilt images"
+	@echo "  make down-local      # Stop local stack and remove volumes/orphans"
+	@echo "  make restart-local   # Down + Up"
+	@echo "  make rebuild-local   # Build-all + Up (uses current TAG and WEB_API_BASE)"
+	@echo ""
+	@echo "Logs & health:"
+	@echo "  make logs-api        # Tail API service logs"
+	@echo "  make logs-web        # Tail Web UI logs"
+	@echo "  make health          # Check API /health endpoint"
+	@echo "  make env             # Show key env values in running web-ui container"
+	@echo ""
+	@echo "Cleanup:"
+	@echo "  make prune-cache     # Prune builder cache"
+	@echo "  make prune-images    # Remove local images for current TAG (and latest)"
+	@echo "  make prune-all       # Danger: prune containers, networks, images, volumes, caches"
+	@echo "  make clean-local     # Compose down -v (remove volumes)"
+
+# Build API image (plain docker build)
 build-api:
-	docker build \
-	  --build-arg BASE_REF=$(API_BASE_REF) \
-	  --build-arg VCS_REF=$(VCS_REF) \
-	  --build-arg BUILD_DATE=$(DATE) \
-	  --build-arg VERSION=$(VERSION) \
-	  --build-arg REPO_URL=https://github.com/$(REPO)/LibHdHomerun-Web \
-	  --build-arg BASE_DIGEST=$(API_BASE_DIGEST) \
-	  -t $(REPO)/hdhomerun-api:$(VERSION) \
-	  -f api-service/Dockerfile .
+	@echo "[build-api] Building $(IMAGE_API):latest and $(IMAGE_API):$(TAG) $(NO_CACHE_FLAG) $(PULL_FLAG)"
+	docker build $(NO_CACHE_FLAG) $(PULL_FLAG) \
+		-t $(IMAGE_API):latest -t $(IMAGE_API):$(TAG) \
+		-f api-service/Dockerfile .
 
+# Build Web UI image (plain docker build) and inject API base for client bundle
 build-web:
-	docker build \
-	  --build-arg NODE_BASE=$(WEB_NODE_BASE) \
-	  --build-arg VCS_REF=$(VCS_REF) \
-	  --build-arg BUILD_DATE=$(DATE) \
-	  --build-arg VERSION=$(VERSION) \
-	  --build-arg REPO_URL=https://github.com/$(REPO)/LibHdHomerun-Web \
-	  --build-arg BASE_DIGEST=$(WEB_BASE_DIGEST) \
-	  -t $(REPO)/hdhomerun-web:$(VERSION) \
-	  -f web-ui/Dockerfile web-ui
+	@echo "[build-web] Building $(IMAGE_WEB):latest and $(IMAGE_WEB):$(TAG) $(NO_CACHE_FLAG) $(PULL_FLAG)"
+	docker build $(NO_CACHE_FLAG) $(PULL_FLAG) \
+		-t $(IMAGE_WEB):latest -t $(IMAGE_WEB):$(TAG) \
+		--build-arg NEXT_PUBLIC_API_BASE=$(WEB_API_BASE) \
+		--build-arg NEXT_PUBLIC_API_KEY=$(API_SERVICE_KEY) \
+		-f web-ui/Dockerfile web-ui
 
-push-api:
-	docker push $(REPO)/hdhomerun-api:$(VERSION)
+# Build both images
+build-all: build-api build-web
 
-push-web:
-	docker push $(REPO)/hdhomerun-web:$(VERSION)
+# Build via docker-compose.yml (uses build contexts and args)
+compose-build:
+	@echo "[compose-build] Building api-service and web-ui via compose $(NO_CACHE_FLAG) $(PULL_FLAG)"
+	WEB_API_BASE=$(WEB_API_BASE) docker compose -f docker-compose.yml build $(NO_CACHE_FLAG) $(PULL_FLAG) api-service web-ui
 
-buildx-setup:
-	- docker buildx create --use --name hdhomerun-builder
-	docker run --privileged --rm tonistiigi/binfmt --install all
+# Start local stack with prebuilt images (docker-compose.local.yml)
+up-local:
+	@echo "[up-local] Starting local stack with TAG=$(TAG) WEB_API_BASE=$(WEB_API_BASE)"
+	TAG=$(TAG) WEB_API_BASE=$(WEB_API_BASE) docker compose -f docker-compose.local.yml up -d --force-recreate
 
-buildx-api:
-	docker buildx build \
-	  --platform linux/amd64,linux/arm64 \
-	  --build-arg BASE_REF=$(API_BASE_REF) \
-	  --build-arg VCS_REF=$(VCS_REF) \
-	  --build-arg BUILD_DATE=$(DATE) \
-	  --build-arg VERSION=$(VERSION) \
-	  --build-arg REPO_URL=https://github.com/$(REPO)/LibHdHomerun-Web \
-	  --build-arg BASE_DIGEST=$(API_BASE_DIGEST) \
-	  -t $(REPO)/hdhomerun-api:$(VERSION) \
-	  -f api-service/Dockerfile \
-	  --push .
+# Stop local stack and remove volumes/orphans
+down-local:
+	@echo "[down-local] Stopping local stack"
+	docker compose -f docker-compose.local.yml down -v --remove-orphans
 
-buildx-web:
-	docker buildx build \
-	  --platform linux/amd64,linux/arm64 \
-	  --build-arg NODE_BASE=$(WEB_NODE_BASE) \
-	  --build-arg VCS_REF=$(VCS_REF) \
-	  --build-arg BUILD_DATE=$(DATE) \
-	  --build-arg VERSION=$(VERSION) \
-	  --build-arg REPO_URL=https://github.com/$(REPO)/LibHdHomerun-Web \
-	  --build-arg BASE_DIGEST=$(WEB_BASE_DIGEST) \
-	  -t $(REPO)/hdhomerun-web:$(VERSION) \
-	  -f web-ui/Dockerfile \
-	  --push web-ui
+# Restart local stack (down + up)
+restart-local: down-local up-local
+
+# Rebuild images then start local stack
+rebuild-local: build-all up-local
+
+# Tail logs for both services
+logs: logs-api logs-web
+
+logs-api:
+	@echo "[logs-api] Tailing hdhomerun-api logs"
+	docker logs -f hdhomerun-api
+
+logs-web:
+	@echo "[logs-web] Tailing hdhomerun-web logs"
+	docker logs -f hdhomerun-web
+
+# Show API health endpoint response
+health:
+	@echo "[health] Checking API health on localhost:$(API_PORT)"
+	@curl -fsS http://127.0.0.1:$(API_PORT)/health || true
+
+# Show env inside web-ui container (useful to verify NEXT_PUBLIC_API_BASE)
+env:
+	@echo "[env] Reading NEXT_PUBLIC_API_BASE from web-ui container"
+	@docker exec hdhomerun-web /bin/sh -lc 'echo NEXT_PUBLIC_API_BASE=$$NEXT_PUBLIC_API_BASE'
+
+# Prune builder cache
+prune-cache:
+	@echo "[prune-cache] Pruning builder cache"
+	docker builder prune -f
+
+# Remove local images for current TAG (and latest)
+prune-images:
+	@echo "[prune-images] Removing images $(IMAGE_API):$(TAG) $(IMAGE_WEB):$(TAG) and :latest"
+	- docker image rm $(IMAGE_API):$(TAG) $(IMAGE_WEB):$(TAG)
+	- docker image rm $(IMAGE_API):latest $(IMAGE_WEB):latest
+
+# Compose clean (down + volumes)
+clean-local: down-local
+
+prune-all:
+	@echo "[prune-all] Pruning containers, networks, images, volumes, and build cache"
+	docker system prune -af --volumes
+	docker builder prune -af
+
+# Auto-load .env for Make and export to subprocesses
+ifneq (,$(wildcard .env))
+include .env
+export
+endif

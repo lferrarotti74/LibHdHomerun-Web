@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 
-const API_BASE = process.env.NEXT_PUBLIC_API_BASE || "http://localhost:8000";
+const API_BASE = process.env.NEXT_PUBLIC_API_BASE || "http://hdhomerun-api:8000";
+const API_KEY = process.env.NEXT_PUBLIC_API_KEY || process.env.API_SERVICE_KEY || "";
 
 export async function POST(request: Request) {
   const formData = await request.formData();
@@ -12,6 +13,7 @@ export async function POST(request: Request) {
   url.searchParams.set("target", "self");
   url.searchParams.set("timeout", "40");
   url.searchParams.set("interval", "2");
+  if (API_KEY) url.searchParams.set("api_key", API_KEY);
 
   try {
     const res = await fetch(url.toString(), { method: "POST" });
@@ -21,6 +23,7 @@ export async function POST(request: Request) {
       const scanStartUrl = new URL(`${API_BASE}/lineup/scan/start`);
       scanStartUrl.searchParams.set("ip", ip);
       scanStartUrl.searchParams.set("source", "Antenna");
+      if (API_KEY) scanStartUrl.searchParams.set("api_key", API_KEY);
       try {
         await fetch(scanStartUrl.toString(), { method: "POST" });
       } catch (e) {

@@ -15,6 +15,7 @@ services:
       - PYTHONUNBUFFERED=1
       - LD_LIBRARY_PATH=/libhdhomerun
       - HDHOMERUN_BIN=/libhdhomerun/hdhomerun_config
+      - API_SERVICE_KEY=${API_SERVICE_KEY:-}
     volumes:
       - ./api-service:/app
     healthcheck:
@@ -29,9 +30,13 @@ services:
     build:
       context: ./web-ui
       dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_API_BASE: ${WEB_API_BASE:-http://hdhomerun-api:8000}
+        NEXT_PUBLIC_API_KEY: ${API_SERVICE_KEY:-}
     container_name: hdhomerun-web
     environment:
       NEXT_PUBLIC_API_BASE: ${WEB_API_BASE:-http://hdhomerun-api:8000}
+      NEXT_PUBLIC_API_KEY: ${API_SERVICE_KEY:-}
     ports:
       - "${WEB_PORT:-3000}:3000"
     volumes:

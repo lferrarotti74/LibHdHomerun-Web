@@ -1,10 +1,8 @@
 import Link from "next/link";
 
-const API_BASE = process.env.NEXT_PUBLIC_API_BASE || "http://localhost:8000";
-
 async function fetchDevices() {
   try {
-    const res = await fetch(`${API_BASE}/devices`, { cache: "no-store" });
+    const res = await fetch('/api/devices', { cache: 'no-store' });
     if (!res.ok) return null;
     const data = await res.json();
     return Array.isArray(data?.devices) ? data.devices : [];

@@ -4,9 +4,11 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 
 // Use browser-accessible base for client-side calls (SSE/polling)
-const API_BASE = (typeof window !== "undefined" && window.location)
-  ? `http://${window.location.hostname}:8000`
-  : (process.env.NEXT_PUBLIC_API_BASE || "http://localhost:8000");
+const API_BASE = process.env.NEXT_PUBLIC_API_BASE
+  || ((typeof window !== "undefined" && window.location)
+    ? `${window.location.protocol}//${window.location.hostname}:8000`
+    : "http://localhost:8000");
+const API_KEY = process.env.NEXT_PUBLIC_API_KEY || "";
 
 interface ParsedScan {
   raw?: string;
@@ -29,6 +31,7 @@ export default function ScanProgress({ ip, source = "Antenna", autoRedirect = tr
     u.searchParams.set("ip", ip);
     u.searchParams.set("source", source || "Antenna");
     u.searchParams.set("interval", "2.0");
+    if (API_KEY) u.searchParams.set("api_key", API_KEY);
     return u.toString();
   }, [ip, source]);
 
@@ -42,6 +45,7 @@ export default function ScanProgress({ ip, source = "Antenna", autoRedirect = tr
         const u = new URL(`${API_BASE}/lineup/scan/start`);
         u.searchParams.set("ip", ip);
         u.searchParams.set("source", source || "Antenna");
+        if (API_KEY) u.searchParams.set("api_key", API_KEY);
         await fetch(u.toString(), { method: "POST" });
       } catch {}
     })();
@@ -62,6 +66,7 @@ export default function ScanProgress({ ip, source = "Antenna", autoRedirect = tr
         const data = JSON.parse(ev.data || "{}") as ParsedScan;
         setParsed(data || {});
         setStarted(true);
+        setError(null);
       } catch (e) {
         // keep raw for debugging
       }
@@ -115,11 +120,13 @@ export default function ScanProgress({ ip, source = "Antenna", autoRedirect = tr
       try {
         const u = new URL(`${API_BASE}/lineup/scan/parsed`);
         u.searchParams.set("device", ip);
+        if (API_KEY) u.searchParams.set("api_key", API_KEY);
         const res = await fetch(u.toString());
         if (!res.ok) return;
         const data = await res.json();
         if (!cancelled) setParsed(data || {});
         if (data?.state) setStarted(true);
+        if (data?.state) setError(null);
         if (data?.state === "complete" && autoRedirect) {
           router.push("/");
         }

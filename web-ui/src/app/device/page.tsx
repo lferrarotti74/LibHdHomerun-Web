@@ -2,12 +2,27 @@ import Link from "next/link";
 import RestartButton from "./RestartButton";
 import AutoRefresh from "./AutoRefresh";
 import ScanProgress from "./ScanProgress";
+import { headers } from "next/headers";
 
-const API_BASE = process.env.NEXT_PUBLIC_API_BASE || "http://localhost:8000";
+const API_BASE = process.env.NEXT_PUBLIC_API_BASE || "http://hdhomerun-api:8000";
 
 async function fetchJson(path: string, params: Record<string, string>) {
-  const url = new URL(`${API_BASE}${path}`);
-  Object.entries(params).forEach(([k, v]) => url.searchParams.set(k, v));
+  let url: URL;
+  if (path.startsWith("/api/")) {
+    const hdrs = await headers();
+    const host = hdrs.get("host") || "localhost:3000";
+    const protocol = hdrs.get("x-forwarded-proto") || "http";
+    url = new URL(`${protocol}://${host}${path}`);
+  } else {
+    url = new URL(`${API_BASE}${path}`);
+  }
+  Object.entries(params).forEach(([k, v]) => {
+    url.searchParams.set(k, v);
+  });
+  const key = process.env.NEXT_PUBLIC_API_KEY || "";
+  if (key) {
+    url.searchParams.set("api_key", key);
+  }
   const res = await fetch(url.toString(), { cache: "no-store" });
   if (!res.ok) return null;
   return res.json();
@@ -53,37 +68,47 @@ export default async function DevicePage({ searchParams }: { searchParams: Promi
     );
   }
 
-  const [hwmodelRes, modelRes, versionRes] = await Promise.all([
-    fetchJson("/sys/hwmodel", { device: ip }),
-    fetchJson("/sys/model", { device: ip }),
-    fetchJson("/sys/version", { device: ip }),
-  ]);
+  // Sys info: skip during scan to avoid transient device errors
+  const [hwmodelRes, modelRes, versionRes] = scanFlag
+    ? [null, null, null]
+    : await Promise.all([
+        fetchJson("/api/sys/hwmodel", { device: ip }),
+        fetchJson("/api/sys/model", { device: ip }),
+        fetchJson("/api/sys/version", { device: ip }),
+      ]);
 
-  const hwmodel = hwmodelRes?.hwmodel || "unknown";
-  const model = modelRes?.model || "unknown";
-  const version = versionRes?.version || "unknown";
+  const hwmodel = (hwmodelRes as any)?.hwmodel || (scanFlag ? "-" : "unknown");
+  const model = (modelRes as any)?.model || (scanFlag ? "-" : "unknown");
+  const version = (versionRes as any)?.version || (scanFlag ? "-" : "unknown");
 
-  // Assume two tuners for overview; the exact count varies by model
-  const tunerIndexes = [0, 1];
+  // Discover: get TunerCount to drive dynamic tuner list (fallback: 2)
+  const discoverRes = await fetchJson("/api/discover/json", { ip });
+  const tunerCountRaw = (discoverRes as any)?.data?.TunerCount ?? 2;
+  const tunerCount = Math.max(1, parseInt(String(tunerCountRaw), 10) || 2);
+  const discoverLink = `/api/discover/json?ip=${encodeURIComponent(ip)}`;
+
+  // Use dynamic tuner indexes
+  const tunerIndexes = Array.from({ length: tunerCount }, (_, i) => i);
+
   const tunerStatuses = scanFlag
     ? tunerIndexes.map(() => null)
     : await Promise.all(
-        tunerIndexes.map((t) => fetchJson("/tuner/status", { device: ip!, tuner: String(t) }))
+        tunerIndexes.map((t) => fetchJson("/api/tuner/status", { device: ip!, tuner: String(t) }))
       );
   const tunerTargets = scanFlag
     ? tunerIndexes.map(() => null)
     : await Promise.all(
-        tunerIndexes.map((t) => fetchJson("/tuner/target", { device: ip!, tuner: String(t) }))
+        tunerIndexes.map((t) => fetchJson("/api/tuner/target", { device: ip!, tuner: String(t) }))
       );
   const tunerVchannels = scanFlag
     ? tunerIndexes.map(() => null)
     : await Promise.all(
-        tunerIndexes.map((t) => fetchJson("/tuner/vchannel", { device: ip!, tuner: String(t) }))
+        tunerIndexes.map((t) => fetchJson("/api/tuner/vchannel", { device: ip!, tuner: String(t) }))
       );
   const tunerStreaminfo = scanFlag
     ? tunerIndexes.map(() => null)
     : await Promise.all(
-        tunerIndexes.map((t) => fetchJson("/tuner/streaminfo", { device: ip!, tuner: String(t) }))
+        tunerIndexes.map((t) => fetchJson("/api/tuner/streaminfo", { device: ip!, tuner: String(t) }))
       );
   const resolvedPrograms = scanFlag
     ? await Promise.all(tunerIndexes.map(() => Promise.resolve(null)))
@@ -94,7 +119,7 @@ export default async function DevicePage({ searchParams }: { searchParams: Promi
           const vchStr = typeof vchRaw === "string" ? vchRaw : (vchRaw != null ? String(vchRaw) : "");
           const isNumericVch = /^\d+$/.test(vchStr);
           if (!isNumericVch) return Promise.resolve(null);
-          return fetchJson("/tuner/program/by_vchannel", { device: ip!, tuner: String(t), vchannel: vchStr });
+          return fetchJson("/api/tuner/program/by_vchannel", { device: ip!, tuner: String(t), vchannel: vchStr });
         })
       );
 
@@ -109,6 +134,11 @@ export default async function DevicePage({ searchParams }: { searchParams: Promi
             <p className="text-sm opacity-70">Model: {model} · HW: {hwmodel} · Version: {version}</p>
           </div>
           <div className="flex items-center gap-2">
+            <span className="rounded bg-gray-200 text-xs px-2 py-0.5" title="Open discover.json (API proxy)">
+              <a href={discoverLink} target="_blank" rel="noopener noreferrer">
+                Detected {tunerCount} tuners
+              </a>
+            </span>
             <AutoRefresh intervalMs={streamingAny ? 2000 : 5000} enabled={!scanFlag} showToggle={true} />
             <Link href="/" className="rounded border px-3 py-1">Back</Link>
           </div>
