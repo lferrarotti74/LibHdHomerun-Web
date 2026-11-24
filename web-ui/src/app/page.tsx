@@ -16,8 +16,8 @@ export default async function Home() {
   const hasDevices = !!devices && devices.length > 0;
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
-      <div className="mx-auto max-w-3xl p-6">
+    <div className="flex-1 bg-background text-foreground">
+      <div className="mx-auto w-full max-w-3xl p-4 sm:p-6 lg:max-w-5xl lg:p-8 2xl:max-w-7xl">
         <header className="mb-6">
           <h1 className="text-2xl font-semibold">HDHomeRun Dashboard</h1>
           <p className="text-sm opacity-70">SSR frontend for your FastAPI service</p>

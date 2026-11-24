@@ -28,10 +28,10 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased`}
+        className={`${geistSans.variable} ${geistMono.variable} flex min-h-screen flex-col antialiased`}
       >
         {children}
-        <footer className="py-4 text-center text-xs text-gray-500">
+        <footer className="mt-auto px-4 py-4 text-center text-xs text-gray-500">
           HDHomeRun Dashboard {APP_VERSION}
           {APP_REVISION && APP_REVISION !== "local" ? ` (${APP_REVISION})` : ""}
         </footer>

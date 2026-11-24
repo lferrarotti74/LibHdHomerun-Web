@@ -60,7 +60,7 @@ export default async function DevicePage({ searchParams }: { searchParams: Promi
 
   if (!ip) {
     return (
-      <div className="mx-auto max-w-3xl p-6">
+      <div className="mx-auto w-full max-w-3xl p-4 sm:p-6 lg:max-w-5xl lg:p-8 2xl:max-w-7xl">
         <h1 className="text-xl font-semibold mb-4">Device Overview</h1>
         <p className="mb-4">No IP provided. Please go back and enter a device IP.</p>
         <Link href="/" className="rounded border px-3 py-1">Back</Link>
@@ -126,14 +126,14 @@ export default async function DevicePage({ searchParams }: { searchParams: Promi
   const streamingAny = !scanFlag && tunerTargets.some((x) => !!x && (x as any)?.target && (x as any)?.target !== "none");
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
-      <div className="mx-auto max-w-4xl p-6">
-        <header className="mb-4 flex items-center justify-between">
+    <div className="flex-1 bg-background text-foreground">
+      <div className="mx-auto w-full max-w-4xl p-4 sm:p-6 lg:max-w-5xl lg:p-8 2xl:max-w-7xl">
+        <header className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 className="text-2xl font-semibold">Device {ip}</h1>
             <p className="text-sm opacity-70">Model: {model} · HW: {hwmodel} · Version: {version}</p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <span className="rounded bg-gray-200 text-xs px-2 py-0.5" title="Open discover.json (API proxy)">
               <a href={discoverLink} target="_blank" rel="noopener noreferrer">
                 Detected {tunerCount} tuners
@@ -149,7 +149,7 @@ export default async function DevicePage({ searchParams }: { searchParams: Promi
           {scanFlag && (
             <div className="mb-3 text-xs opacity-80">Tuner updates paused during lineup scan. Live stats will resume after completion.</div>
           )}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,18rem),1fr))] gap-4">
             {tunerIndexes.map((t, idx) => {
               const status = (tunerStatuses[idx] || {}) as any;
               const targetObj = (tunerTargets[idx] || {}) as any;
