@@ -68,7 +68,7 @@ A modular development stack that exposes SiliconDust HDHomeRun device controls o
 ## Maintenance & Housekeeping
 - `.dockerignore` added at repo root to exclude `node_modules`, build artifacts, caches, and logs from Docker build context.
 - `web-ui/.gitignore` is from the Next.js template; harmless even if this directory isn’t a Git repo. Keep it for future `git init`, or remove if undesired.
-- Consider unifying duplicate routes if needed (e.g., `/tuner/program` appears in two forms for current vs specific program).
+- `/tuner/program` returns only the tuner's current program; use `/tuner/streaminfo` to list programs (see `API.md`).
 
 ## Notes
 - CORS allows all origins (`allow_origins=["*"]`) for development.

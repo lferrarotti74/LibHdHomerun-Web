@@ -53,11 +53,11 @@ key. If `API_SERVICE_KEY` is empty, authentication is disabled.
 - `GET /tuner/program/by_vchannel?device=<d>&tuner=<n>&vchannel=<int>` → `{ vchannel, name, ... }` (`name` is `null` when not found)
 - `GET /tuner/scan/start`, `GET /tuner/scan/stop` → `{ result }`; `GET /tuner/scan/status` → `{ status }` (per-tuner channel scan via the CLI).
 
-> **Known issue:** `/tuner/program` is registered twice in `api-service/main.py`
-> (one without and one with a required `program=<int>` parameter). FastAPI uses
-> the first match, so `?program=<n>` is currently ignored and the current program
-> is always returned. The by-number variant is unreachable until the routes are
-> merged (e.g. make `program` optional in one handler).
+> **Note:** `/tuner/program` takes no program number and only returns the program
+> currently selected on the tuner (a `get` on `/tunerN/program`). It cannot look up
+> a program by number; to list the programs of a tuner use `/tuner/streaminfo`, and
+> to resolve a virtual channel use `/tuner/program/by_vchannel`. (An earlier
+> duplicate "by number" handler was unreachable and was removed in v0.1.3.)
 
 ## Lineup
 

@@ -321,13 +321,6 @@ async def tuner_lockkey(device: str = Query(...), tuner: int = Query(0)):
     except Exception as e:
         return JSONResponse(status_code=500, content={"error": str(e)})
 
-@app.get("/tuner/program")
-async def tuner_program(device: str = Query(...), tuner: int = Query(0), program: int = Query(...)):
-    try:
-        return {"program": await cli.get_tuner_program(device, tuner, program)}
-    except Exception as e:
-        return JSONResponse(status_code=500, content={"error": str(e)})
-
 @app.get("/tuner/plpinfo")
 async def tuner_plpinfo(device: str = Query(...), tuner: int = Query(0)):
     try:

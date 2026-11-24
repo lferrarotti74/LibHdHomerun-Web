@@ -377,9 +377,6 @@ class HDHomeRunCLI:
     async def get_tuner_lockkey(self, device: str, tuner: int) -> str:
         return (await self.get_item_raw(device, f"/tuner{tuner}/lockkey")).strip()
 
-    async def get_tuner_program(self, device: str, tuner: int, program: int) -> str:
-        return (await self.get_item_raw(device, f"/tuner{tuner}/program", arg=str(program))).strip()
-
     async def get_tuner_plpinfo(self, device: str, tuner: int) -> str:
         return (await self.get_item_raw(device, f"/tuner{tuner}/plpinfo")).strip()
 
