@@ -51,6 +51,7 @@ A modular development stack that exposes SiliconDust HDHomeRun device controls o
 ## Environment & Compose
 - `api-service` env: `HDHOMERUN_BIN=/libhdhomerun/hdhomerun_config`, `LD_LIBRARY_PATH=/libhdhomerun`.
 - `web-ui` env: `NEXT_PUBLIC_API_BASE=http://hdhomerun-api:8000` (internal host); client-side overrides to browser host for SSE/polling.
+- `NEXT_REDIRECT_BASE` (optional): forces web redirects to use a specific origin (e.g., `http://<host>:3000` or `https://domain`). Compose passes it to the web-ui.
 - Hot-reload: both services mount source directories.
 
 ## Maintenance & Housekeeping

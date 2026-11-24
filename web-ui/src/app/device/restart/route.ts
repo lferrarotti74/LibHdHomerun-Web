@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_BASE || "http://hdhomerun-api:8000";
 const API_KEY = process.env.NEXT_PUBLIC_API_KEY || process.env.API_SERVICE_KEY || "";
+const REDIRECT_BASE = process.env.NEXT_REDIRECT_BASE || "";
 
 export async function POST(request: Request) {
   const formData = await request.formData();
@@ -30,8 +31,10 @@ export async function POST(request: Request) {
         // Ignore scan start errors; user can still navigate
       }
     }
-    // Redirect back to device page with scan flag to activate UI progress
-    const redirectTarget = new URL(`/device?ip=${encodeURIComponent(ip)}&scan=1`, request.url);
+    const proto = request.headers.get("x-forwarded-proto") || "http";
+    const host = request.headers.get("host") || "localhost:3000";
+    const base = REDIRECT_BASE || `${proto}://${host}`;
+    const redirectTarget = new URL(`/device?ip=${encodeURIComponent(ip)}&scan=1`, base);
     return NextResponse.redirect(redirectTarget);
   } catch (e) {
     return NextResponse.json({ error: String(e) }, { status: 500 });

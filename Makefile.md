@@ -12,6 +12,7 @@ Override any variable inline, e.g. `TAG=v0.1.1 make build-all`.
 - `API_PORT`: Local API port (default: `8000`)
 - `WEB_PORT`: Local Web port (default: `3000`)
 - `WEB_API_BASE`: API base URL injected into the Web UI at build time (default: `http://hdhomerun-api:8000`)
+- `NEXT_REDIRECT_BASE`: Optional origin to force redirects (e.g., `http://host:3000`), read by the web-ui container
 - `NO_CACHE`: If set (default: `1`), adds `--no-cache` to builds
 - `PULL`: If set (default: `1`), adds `--pull` to builds
 

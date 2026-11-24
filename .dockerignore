@@ -2,6 +2,10 @@
 .git
 .gitignore
 
+# Prevent leaking env files into Docker build context
+.env
+.env.*
+
 # Python caches
 **/__pycache__/
 **/*.py[cod]

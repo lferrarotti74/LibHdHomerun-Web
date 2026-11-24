@@ -9,6 +9,7 @@ Thanks for your interest in contributing! This project exposes HDHomeRun device 
   - `docker compose up --build`
   - API docs at `http://localhost:8000/docs`
   - Web UI at `http://localhost:3000`
+  - Optional: set `NEXT_REDIRECT_BASE` to ensure server-side redirects use your host/proto.
 
 ## Code Layout
 
@@ -21,6 +22,7 @@ Thanks for your interest in contributing! This project exposes HDHomeRun device 
 - Hot reload is enabled for both services via bind mounts.
 - Backend edits apply immediately; review `api-service` container logs for errors.
 - Frontend changes recompile automatically; check `web-ui` container logs.
+- Client-side SSE/polling resolve API base to `http://<browser-host>:8000` when `NEXT_PUBLIC_API_BASE` points to internal DNS; this avoids cross-network reachability issues.
 
 ## Building Images Locally
 

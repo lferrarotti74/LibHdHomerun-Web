@@ -17,3 +17,7 @@ coverage
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
+
+# Prevent leaking env files into Docker build context
+.env
+.env.*

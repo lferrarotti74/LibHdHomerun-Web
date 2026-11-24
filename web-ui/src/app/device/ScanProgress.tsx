@@ -4,10 +4,19 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 
 // Use browser-accessible base for client-side calls (SSE/polling)
-const API_BASE = process.env.NEXT_PUBLIC_API_BASE
-  || ((typeof window !== "undefined" && window.location)
-    ? `${window.location.protocol}//${window.location.hostname}:8000`
-    : "http://localhost:8000");
+const API_BASE = (() => {
+  const env = process.env.NEXT_PUBLIC_API_BASE;
+  if (typeof window !== "undefined" && window.location) {
+    const external = `${window.location.protocol}//${window.location.hostname}:8000`;
+    if (!env) return external;
+    try {
+      const u = new URL(env);
+      if (u.hostname === "hdhomerun-api" || u.hostname === "localhost") return external;
+    } catch {}
+    return env;
+  }
+  return env || "http://localhost:8000";
+})();
 const API_KEY = process.env.NEXT_PUBLIC_API_KEY || "";
 
 interface ParsedScan {
@@ -54,7 +63,7 @@ export default function ScanProgress({ ip, source = "Antenna", autoRedirect = tr
   // SSE subscription for live progress (may fail in some browsers/proxies)
   useEffect(() => {
     if (!active) return; // gate until restart route sets scan=1
-    const es = new EventSource(url, { withCredentials: false } as any);
+    const es = new EventSource(url);
     esRef.current = es;
 
     const onStarted = (ev: MessageEvent) => {
@@ -89,6 +98,7 @@ export default function ScanProgress({ ip, source = "Antenna", autoRedirect = tr
       }
     };
     const onError = (_ev: Event) => {
+      // Keep SSE alive; do not spam the UI if it reconnects
       setError("SSE connection error");
     };
 
