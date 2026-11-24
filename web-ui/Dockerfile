@@ -18,6 +18,9 @@ ENV NEXT_TELEMETRY_DISABLED=1
 # Expose envs to Next.js build so client/server code can inline/read them
 ENV NEXT_PUBLIC_API_BASE=${NEXT_PUBLIC_API_BASE}
 ENV NEXT_PUBLIC_API_KEY=${NEXT_PUBLIC_API_KEY}
+# Version info shown in the UI footer (inlined at build time)
+ENV NEXT_PUBLIC_APP_VERSION=${VERSION}
+ENV NEXT_PUBLIC_APP_REVISION=${VCS_REF}
 RUN npm run build
 
 FROM ${NODE_BASE} AS runner
@@ -53,6 +56,8 @@ COPY --from=builder /app/public ./public
 # Keep envs available at runtime for server components/route handlers
 ENV NEXT_PUBLIC_API_BASE=${NEXT_PUBLIC_API_BASE}
 ENV NEXT_PUBLIC_API_KEY=${NEXT_PUBLIC_API_KEY}
+ENV NEXT_PUBLIC_APP_VERSION=${VERSION}
+ENV NEXT_PUBLIC_APP_REVISION=${VCS_REF}
 
 # Non-root user for security
 RUN addgroup --system --gid 1001 nodejs && \

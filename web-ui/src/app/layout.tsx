@@ -17,6 +17,9 @@ export const metadata: Metadata = {
   description: "SSR frontend for your FastAPI service",
 };
 
+const APP_VERSION = process.env.NEXT_PUBLIC_APP_VERSION || "dev";
+const APP_REVISION = process.env.NEXT_PUBLIC_APP_REVISION || "";
+
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -28,6 +31,10 @@ export default function RootLayout({
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
       >
         {children}
+        <footer className="py-4 text-center text-xs text-gray-500">
+          HDHomeRun Dashboard {APP_VERSION}
+          {APP_REVISION && APP_REVISION !== "local" ? ` (${APP_REVISION})` : ""}
+        </footer>
       </body>
     </html>
   );

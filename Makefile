@@ -3,7 +3,7 @@
 # Image names and default tag
 IMAGE_API ?= hdhomerun-api
 IMAGE_WEB ?= hdhomerun-web
-TAG ?= v0.1.0
+TAG ?= v0.1.1
 
 # Ports and API base used by builds and local runs
 API_PORT ?= 8000
@@ -13,6 +13,11 @@ WEB_API_BASE ?= http://hdhomerun-api:8000
 # Build behavior flags
 NO_CACHE ?= 1
 PULL ?= 1
+
+# Build metadata (image labels + version shown in the web UI footer)
+VCS_REF := $(shell git rev-parse --short HEAD 2>/dev/null || echo local)
+BUILD_DATE := $(shell date -u +%Y-%m-%dT%H:%M:%SZ)
+META_ARGS := --build-arg VERSION=$(TAG) --build-arg VCS_REF=$(VCS_REF) --build-arg BUILD_DATE=$(BUILD_DATE)
 
 # Derived flags
 NO_CACHE_FLAG := $(if $(NO_CACHE),--no-cache,)
@@ -56,14 +61,14 @@ help:
 build-api:
 	@echo "[build-api] Building $(IMAGE_API):latest and $(IMAGE_API):$(TAG) $(NO_CACHE_FLAG) $(PULL_FLAG)"
 	docker build $(NO_CACHE_FLAG) $(PULL_FLAG) \
-		-t $(IMAGE_API):latest -t $(IMAGE_API):$(TAG) \
+		-t $(IMAGE_API):latest -t $(IMAGE_API):$(TAG) $(META_ARGS) \
 		-f api-service/Dockerfile .
 
 # Build Web UI image (plain docker build) and inject API base for client bundle
 build-web:
 	@echo "[build-web] Building $(IMAGE_WEB):latest and $(IMAGE_WEB):$(TAG) $(NO_CACHE_FLAG) $(PULL_FLAG)"
 	docker build $(NO_CACHE_FLAG) $(PULL_FLAG) \
-		-t $(IMAGE_WEB):latest -t $(IMAGE_WEB):$(TAG) \
+		-t $(IMAGE_WEB):latest -t $(IMAGE_WEB):$(TAG) $(META_ARGS) \
 		--build-arg NEXT_PUBLIC_API_BASE=$(WEB_API_BASE) \
 		--build-arg NEXT_PUBLIC_API_KEY=$(API_SERVICE_KEY) \
 		-f web-ui/Dockerfile web-ui
