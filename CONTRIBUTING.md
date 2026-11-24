@@ -1,12 +1,12 @@
 # Contributing Guide
 
-Thanks for your interest in contributing! This project exposes HDHomeRun device controls via a FastAPI service and a Next.js UI, packaged for local development with Docker Compose.
+Thanks for your interest in contributing! This project exposes HDHomeRun device controls via a FastAPI service and a Next.js UI, packaged with Docker Compose and built/deployed through the Makefile.
 
 ## Getting Started
 
-- Prereqs: Docker, Docker Compose, Node 20, Python 3.10+, curl.
-- Dev up:
-  - `docker compose up --build`
+- Prereqs: Docker, Docker Compose, make, Node 20, Python 3.10+, curl.
+- Run from source: `docker compose up --build`
+- Run versioned images (as on the deploy host): `make rebuild-local`
   - API docs at `http://localhost:8000/docs`
   - Web UI at `http://localhost:3000`
   - Optional: set `NEXT_REDIRECT_BASE` to ensure server-side redirects use your host/proto.
@@ -15,22 +15,23 @@ Thanks for your interest in contributing! This project exposes HDHomeRun device 
 
 - `api-service/` — FastAPI app, `libhdhomerun_api.py` wrapper, `main.py` routes.
 - `web-ui/` — Next.js app under `src/app/`.
-- `docker-compose.yml` — dev orchestration.
+- `docker-compose.yml` — build-from-source stack; `docker-compose.local.yml` — prebuilt versioned images.
+- `Makefile` (see `Makefile.md`), `VERSION`, `RELEASING.md` — build, versioning and deploy.
 
 ## Development Workflow
 
-- Hot reload is enabled for both services via bind mounts.
-- Backend edits apply immediately; review `api-service` container logs for errors.
-- Frontend changes recompile automatically; check `web-ui` container logs.
+- There is no automatic hot reload: the web-ui runs `next start` (production) and the API runs `uvicorn` without `--reload`. After editing, rebuild and restart (`make rebuild-local` or `docker compose up --build`).
+- Edit code locally only; the deploy host receives changes through git (see [RELEASING.md](RELEASING.md)).
+- Check `make logs-api` / `make logs-web` for errors.
+- For a quick UI check without Docker: `cd web-ui && npm run build` (type-checks and builds).
 - Client-side SSE/polling resolve API base to `http://<browser-host>:8000` when `NEXT_PUBLIC_API_BASE` points to internal DNS; this avoids cross-network reachability issues.
 
 ## Building Images Locally
 
-- Build `api-service` only: `docker compose build api-service`
-- Build `web-ui` only: `docker compose build web-ui`
-- Build both: `docker compose build`
+- Versioned images (preferred): `make build-api`, `make build-web` or `make build-all`. Tags are `latest` and the version in `VERSION`; builds refuse to overwrite an existing version tag (`FORCE=1` to override). See [Makefile.md](Makefile.md).
+- Compose build (no version tag): `docker compose build [api-service|web-ui]`
 
-### Single-arch local builds
+### Single-arch local builds (optional)
 
 - Default builds use your host architecture (e.g., `linux/amd64` or `linux/arm64`).
 - To force a specific arch locally, use `docker buildx`:
@@ -40,7 +41,7 @@ Thanks for your interest in contributing! This project exposes HDHomeRun device 
   docker buildx build --platform linux/arm64 -t yourrepo/hdhomerun-api:dev-arm -f api-service/Dockerfile .
   ```
 
-### Multi-arch builds (local or CI)
+### Multi-arch builds (optional)
 
 - The base image `lferrarotti74/libhdhomerun-docker:latest` currently supports `linux/amd64` and `linux/arm64`.
 - Use `buildx` with `--platform linux/amd64,linux/arm64` to build multi-arch manifests:
@@ -52,7 +53,9 @@ Thanks for your interest in contributing! This project exposes HDHomeRun device 
     --push .
   ```
 
-## Pushing to Docker Hub
+## Pushing to a registry (optional, not currently used)
+
+The project is deployed by building on the host (see [RELEASING.md](RELEASING.md)); no registry is required. If you later publish images, for example to Docker Hub:
 
 1. Login: `docker login`
 2. Build and push multi-arch (API as example):
@@ -85,4 +88,5 @@ Thanks for your interest in contributing! This project exposes HDHomeRun device 
 ## Releasing
 
 - Update `README.md` and `API.md` if endpoints or behaviors change.
-- Build and push multi-arch images via CI (see `.github/workflows/docker.yml`).
+- Follow [RELEASING.md](RELEASING.md): `make bump V=vX.Y.Z`, commit, push, then `git pull && make rebuild-local` on the deploy host.
+- `.github/workflows/docker.yml` (multi-arch build + push to Docker Hub) is kept for a future GitHub repository and is inactive until one exists.

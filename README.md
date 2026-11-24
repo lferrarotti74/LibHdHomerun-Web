@@ -1,14 +1,15 @@
-# LibHDHomeRun Web — API + UI Dev Stack
+# LibHDHomeRun Web — API + UI Stack
 
 A modular development stack that exposes SiliconDust HDHomeRun device controls over HTTP, SSE, and WebSocket, with a Next.js dashboard for monitoring and lineup scans.
 
 ## Services & Stack
 - `api-service` — FastAPI on Python; wraps `libhdhomerun` via `hdhomerun_config`.
 - `web-ui` — Next.js (App Router) dashboard.
-- Orchestration — Docker Compose for hot-reload dev.
+- Orchestration — Docker Compose: `docker-compose.yml` builds from source; `docker-compose.local.yml` runs prebuilt, versioned images (used on the deploy host).
 
 ## Quick Start
-- `docker compose up --build`
+- Build from source and run: `docker compose up --build`
+- Versioned images (as deployed): `make rebuild-local` (builds `hdhomerun-*:<VERSION>` then starts `docker-compose.local.yml`)
 - API docs: `http://localhost:8000/docs`
 - Web UI: `http://localhost:3000`
 - Device page (example): `http://localhost:3000/device?ip=<device-ip>&scan=1`
@@ -23,7 +24,12 @@ A modular development stack that exposes SiliconDust HDHomeRun device controls o
   - `src/app/device/ScanProgress.tsx` — lineup scan UI (SSE + polling)
   - `src/app/device/AutoRefresh.tsx`, `RestartButton.tsx`
   - `Dockerfile`, `.gitignore`, `package.json`
-- `docker-compose.yml` — two services (ports `8000`, `3000`)
+- `docker-compose.yml` — build-from-source stack (ports `8000`, `3000`)
+- `docker-compose.local.yml` — runs the prebuilt `hdhomerun-api` / `hdhomerun-web` images at `VERSION`
+- `Makefile`, `Makefile.md` — build/run/cleanup targets and their guide
+- `VERSION` — single source of the image version (shown in the UI footer)
+- `RELEASING.md` — versioning, deploy and rollback workflow
+- `API.md` — API reference
 - `hdhome_run_service_architecture.md` — design notes
 - `.dockerignore` — added to slim build contexts
 
@@ -52,7 +58,7 @@ A modular development stack that exposes SiliconDust HDHomeRun device controls o
 - `api-service` env: `HDHOMERUN_BIN=/libhdhomerun/hdhomerun_config`, `LD_LIBRARY_PATH=/libhdhomerun`.
 - `web-ui` env: `NEXT_PUBLIC_API_BASE=http://hdhomerun-api:8000` (internal host); client-side overrides to browser host for SSE/polling.
 - `NEXT_REDIRECT_BASE` (optional): forces web redirects to use a specific origin (e.g., `http://<host>:3000` or `https://domain`). Compose passes it to the web-ui.
-- Hot-reload: both services mount source directories.
+- No automatic hot reload: the web-ui runs `next start` (production build) and the API runs `uvicorn` without `--reload`. After code changes rebuild and restart (`make rebuild-local`, or `docker compose up --build`).
 
 ## Versioning & Deployment
 - The image version lives in the `VERSION` file and is shown in the Web UI footer (`vX.Y.Z (<git hash>)`).
