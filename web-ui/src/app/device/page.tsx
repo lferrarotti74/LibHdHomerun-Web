@@ -149,7 +149,7 @@ export default async function DevicePage({ searchParams }: { searchParams: Promi
           {scanFlag && (
             <div className="mb-3 text-xs opacity-80">Tuner updates paused during lineup scan. Live stats will resume after completion.</div>
           )}
-          <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,18rem),1fr))] gap-4">
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,30rem),1fr))] gap-4">
             {tunerIndexes.map((t, idx) => {
               const status = (tunerStatuses[idx] || {}) as any;
               const targetObj = (tunerTargets[idx] || {}) as any;
@@ -183,7 +183,11 @@ export default async function DevicePage({ searchParams }: { searchParams: Promi
                   <div className="text-sm">Program: {programDisplay}</div>
                   <div className="text-xs opacity-70 mt-1">Lock: {lockVal}</div>
                   <div className="text-xs opacity-70">Frequency: {formatMHz(freq)}</div>
-                  <div className="text-xs opacity-70">Signal Strength: <span className={pctClass(ss, locked)}>{ss}%</span> · Signal Quality: <span className={pctClass(snq, locked)}>{snq}%</span> · Symbol Quality: <span className={pctClass(seq, locked)}>{seq}%</span></div>
+                  <div className="flex flex-wrap gap-x-4 text-xs opacity-70">
+                    <span className="whitespace-nowrap">Signal Strength: <span className={pctClass(ss, locked)}>{ss}%</span></span>
+                    <span className="whitespace-nowrap">Signal Quality: <span className={pctClass(snq, locked)}>{snq}%</span></span>
+                    <span className="whitespace-nowrap">Symbol Quality: <span className={pctClass(seq, locked)}>{seq}%</span></span>
+                  </div>
                   {tuned && (
                     <div className="text-xs opacity-70 mt-1">Rate: {bpsNum} bps · {ppsNum} pps</div>
                   )}
