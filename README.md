@@ -58,7 +58,7 @@ A modular development stack that exposes SiliconDust HDHomeRun device controls o
 - `api-service` env: `HDHOMERUN_BIN=/libhdhomerun/hdhomerun_config`, `LD_LIBRARY_PATH=/libhdhomerun`.
 - `web-ui` env: `NEXT_PUBLIC_API_BASE=http://hdhomerun-api:8000` (internal host); client-side overrides to browser host for SSE/polling.
 - `NEXT_REDIRECT_BASE` (optional): forces web redirects to use a specific origin (e.g., `http://<host>:3000` or `https://domain`). Compose passes it to the web-ui.
-- No automatic hot reload: the web-ui runs `next start` (production build) and the API runs `uvicorn` without `--reload`. After code changes rebuild and restart (`make rebuild-local`, or `docker compose up --build`).
+- No automatic hot reload: the web-ui runs `next start` (production build) and the API runs `uvicorn` without `--reload`. After code changes rebuild and restart (`make rebuild-local`, or `docker compose up --build`). The dev compose bind-mounts only `api-service/` (so `docker compose restart api-service` picks up API edits); the web-ui is not mounted because that would hide the `node_modules`/`.next` built into the image.
 
 ## Versioning & Deployment
 - The image version lives in the `VERSION` file and is shown in the Web UI footer (`vX.Y.Z (<git hash>)`).

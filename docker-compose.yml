@@ -40,8 +40,6 @@ services:
       NEXT_REDIRECT_BASE: ${NEXT_REDIRECT_BASE:-}
     ports:
       - "${WEB_PORT:-3000}:3000"
-    volumes:
-      - ./web-ui:/app
     depends_on:
       - api-service
     restart: unless-stopped
