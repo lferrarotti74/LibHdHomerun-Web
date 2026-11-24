@@ -3,7 +3,22 @@
 # Image names and default tag
 IMAGE_API ?= hdhomerun-api
 IMAGE_WEB ?= hdhomerun-web
-TAG ?= v0.1.1
+# Load .env first so the version logic below always has the last word
+ifneq (,$(wildcard .env))
+include .env
+export
+endif
+
+# Single source of truth for the image version: the tracked VERSION file.
+# `override` makes it immune to TAG in .env, the environment or the command line.
+ifneq ($(TAG),)
+$(warning TAG='$(TAG)' is set in .env/environment and is IGNORED. Version comes from the VERSION file; remove TAG from .env)
+endif
+override TAG := $(strip $(shell cat VERSION 2>/dev/null))
+ifeq ($(TAG),)
+$(error VERSION file is missing or empty)
+endif
+export TAG
 
 # Ports and API base used by builds and local runs
 API_PORT ?= 8000
@@ -23,7 +38,7 @@ META_ARGS := --build-arg VERSION=$(TAG) --build-arg VCS_REF=$(VCS_REF) --build-a
 NO_CACHE_FLAG := $(if $(NO_CACHE),--no-cache,)
 PULL_FLAG := $(if $(PULL),--pull,)
 
-.PHONY: help build-api build-web build-all compose-build up-local down-local restart-local rebuild-local logs logs-api logs-web prune-cache prune-images prune-all clean-local env health
+.PHONY: version bump guard-tag help build-api build-web build-all compose-build up-local down-local restart-local rebuild-local logs logs-api logs-web prune-cache prune-images prune-all clean-local env health
 
 help:
 	@echo "HDHomeRun Web Workspace — Make targets"
@@ -57,15 +72,35 @@ help:
 	@echo "  make prune-all       # Danger: prune containers, networks, images, volumes, caches"
 	@echo "  make clean-local     # Compose down -v (remove volumes)"
 
+# Show the version that will be built/deployed
+version:
+	@echo $(TAG)
+
+# Set a new version: make bump V=v0.1.2  (then commit VERSION)
+bump:
+	@test -n "$(V)" || (echo "usage: make bump V=vX.Y.Z" && exit 1)
+	@echo "$(V)" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$$' || (echo "V must look like v1.2.3" && exit 1)
+	@echo "$(V)" > VERSION && echo "VERSION -> $(V)"
+
+# Version tags are immutable: refuse to overwrite an existing image tag (FORCE=1 to override)
+guard-tag:
+	@if [ -z "$(FORCE)" ]; then \
+	  for i in $(IMAGE_API) $(IMAGE_WEB); do \
+	    if docker image inspect $$i:$(TAG) >/dev/null 2>&1; then \
+	      echo "ERROR: $$i:$(TAG) already exists. Bump the version (make bump V=...) or use FORCE=1 to overwrite."; exit 1; \
+	    fi; \
+	  done; \
+	fi
+
 # Build API image (plain docker build)
-build-api:
+build-api: guard-tag
 	@echo "[build-api] Building $(IMAGE_API):latest and $(IMAGE_API):$(TAG) $(NO_CACHE_FLAG) $(PULL_FLAG)"
 	docker build $(NO_CACHE_FLAG) $(PULL_FLAG) \
 		-t $(IMAGE_API):latest -t $(IMAGE_API):$(TAG) $(META_ARGS) \
 		-f api-service/Dockerfile .
 
 # Build Web UI image (plain docker build) and inject API base for client bundle
-build-web:
+build-web: guard-tag
 	@echo "[build-web] Building $(IMAGE_WEB):latest and $(IMAGE_WEB):$(TAG) $(NO_CACHE_FLAG) $(PULL_FLAG)"
 	docker build $(NO_CACHE_FLAG) $(PULL_FLAG) \
 		-t $(IMAGE_WEB):latest -t $(IMAGE_WEB):$(TAG) $(META_ARGS) \
@@ -136,9 +171,3 @@ prune-all:
 	@echo "[prune-all] Pruning containers, networks, images, volumes, and build cache"
 	docker system prune -af --volumes
 	docker builder prune -af
-
-# Auto-load .env for Make and export to subprocesses
-ifneq (,$(wildcard .env))
-include .env
-export
-endif

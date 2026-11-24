@@ -4,11 +4,11 @@ This guide explains the Makefile targets and common workflows for building, runn
 
 ## Variables
 
-Override any variable inline, e.g. `TAG=v0.1.1 make build-all`.
+Version comes only from the `VERSION` file (not overridable via `.env` or CLI). Use `make bump V=v0.1.2`, commit, then build/deploy.
 
 - `IMAGE_API`: Docker image name for the API (default: `hdhomerun-api`)
 - `IMAGE_WEB`: Docker image name for the Web UI (default: `hdhomerun-web`)
-- `TAG`: Image version tag (default: `v0.1.0`)
+- `TAG`: Image version tag, read from the `VERSION` file. Builds refuse to overwrite an existing version tag unless `FORCE=1`.
 - `API_PORT`: Local API port (default: `8000`)
 - `WEB_PORT`: Local Web port (default: `3000`)
 - `WEB_API_BASE`: API base URL injected into the Web UI at build time (default: `http://hdhomerun-api:8000`)

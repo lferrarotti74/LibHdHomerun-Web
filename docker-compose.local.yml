@@ -1,6 +1,6 @@
 services:
   api-service:
-    image: hdhomerun-api:${TAG:-v0.1.0}
+    image: hdhomerun-api:${TAG:?TAG not set - run via make up-local (version comes from VERSION file)}
     container_name: hdhomerun-api
     ports:
       - "${API_PORT:-8000}:8000"
@@ -23,7 +23,7 @@ services:
     restart: unless-stopped
 
   web-ui:
-    image: hdhomerun-web:${TAG:-v0.1.0}
+    image: hdhomerun-web:${TAG:?TAG not set - run via make up-local (version comes from VERSION file)}
     container_name: hdhomerun-web
     environment:
       NEXT_PUBLIC_API_BASE: ${WEB_API_BASE:-http://hdhomerun-api:8000}
