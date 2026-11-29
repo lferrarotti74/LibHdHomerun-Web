@@ -5,6 +5,11 @@ name: Publish images
 on:
   push:
     branches: [main]
+    # Not for documentation-only changes. THIRD_PARTY_NOTICES.md is part of the API image.
+    paths:
+      - '**'
+      - '!**.md'
+      - 'THIRD_PARTY_NOTICES.md'
   workflow_dispatch:
 
 permissions:
