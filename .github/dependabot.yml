@@ -41,6 +41,9 @@ updates:
       tailwind:
         patterns: ["tailwindcss", "@tailwindcss/*"]
     ignore:
+      # the types must match the Node major used by the Dockerfile and CI
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
       # the lint tooling does not support TypeScript 7 yet
       - dependency-name: "typescript"
         update-types: ["version-update:semver-major"]

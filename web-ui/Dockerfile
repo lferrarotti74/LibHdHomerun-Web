@@ -1,4 +1,4 @@
-ARG NODE_BASE=node:20-bookworm-slim
+ARG NODE_BASE=node:26-bookworm-slim
 
 FROM ${NODE_BASE} AS builder
 
@@ -44,7 +44,7 @@ ENV NEXT_TELEMETRY_DISABLED=1
 
 # Install runtime deps only
 COPY --from=builder /app/package.json /app/package-lock.json ./
-RUN npm config set bin-links true && npm ci --only=production && npm cache clean --force
+RUN npm config set bin-links true && npm ci --omit=dev && npm cache clean --force
 
 # Copy built app assets
 COPY --from=builder /app/.next ./.next
