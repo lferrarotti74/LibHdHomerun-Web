@@ -1,0 +1,54 @@
+name: Docker Scout
+
+# Scans both images for vulnerabilities, using the shared reusable workflow. Report only:
+# it does not block merging. The weekly run catches new CVEs when no code changes.
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'api-service/**'
+      - 'web-ui/**'
+      - '.github/workflows/docker-scout.yml'
+      - '!**.md'
+  schedule:
+    - cron: '23 5 * * 1'
+  workflow_dispatch:
+
+concurrency:
+  group: docker-scout-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  pull-requests: write # Scout comments its result on the pull request
+
+jobs:
+  scout:
+    # Dependabot and fork pull requests do not receive the Docker Hub secrets
+    if: >-
+      github.actor != 'dependabot[bot]' &&
+      (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - image: hdhomerun-api
+            dockerfile: api-service/Dockerfile
+            context: .
+          - image: hdhomerun-web
+            dockerfile: web-ui/Dockerfile
+            context: web-ui
+    uses: lferrarotti74/github-workflows-templates/.github/workflows/docker-scout.yml@0f2bfeee84518f7238473e5c524a437f0e09b931
+    with:
+      image_name: lferrarotti74/${{ matrix.image }}
+      compare_tag: latest
+      dockerfile: ${{ matrix.dockerfile }}
+      build_context: ${{ matrix.context }}
+      enable_policy_evaluation: true
+      # Report only for now: neither findings nor unmet policies fail the job
+      fail_on_vulnerabilities: false
+      policy_exit_code: false
+      policy_only: 'Default non-root user,No fixable critical or high vulnerabilities,No high-profile vulnerabilities,No outdated base images'
+    secrets:
+      DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+      DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}

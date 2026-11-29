@@ -80,6 +80,7 @@ Images are published by `.github/workflows/publish.yml` (see [RELEASING.md](RELE
 - Web: `npm test` in `web-ui/` (Node's built-in runner, files in `web-ui/test/`).
 - API: `pip install -r requirements-dev.txt && python -m pytest` in `api-service/`.
 - CI runs both. Device access is faked: tests never touch a tuner.
+- `.github/workflows/docker-scout.yml` scans both images for vulnerabilities on pull requests that change them, and weekly. It reports only.
 
 ## Pull Requests
 
