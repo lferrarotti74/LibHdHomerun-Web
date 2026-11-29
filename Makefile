@@ -1,8 +1,8 @@
 # Makefile for common tasks
 
 # Image names and default tag
-IMAGE_API ?= hdhomerun-api
-IMAGE_WEB ?= hdhomerun-web
+IMAGE_API ?= lferrarotti74/hdhomerun-api
+IMAGE_WEB ?= lferrarotti74/hdhomerun-web
 # Load .env first so the version logic below always has the last word
 ifneq (,$(wildcard .env))
 include .env
@@ -18,7 +18,7 @@ override TAG := $(strip $(shell cat VERSION 2>/dev/null))
 ifeq ($(TAG),)
 $(error VERSION file is missing or empty)
 endif
-export TAG
+export TAG IMAGE_API IMAGE_WEB
 
 # Ports and API base used by builds and local runs
 API_PORT ?= 8000
@@ -38,7 +38,7 @@ META_ARGS := --build-arg VERSION=$(TAG) --build-arg VCS_REF=$(VCS_REF) --build-a
 NO_CACHE_FLAG := $(if $(NO_CACHE),--no-cache,)
 PULL_FLAG := $(if $(PULL),--pull,)
 
-.PHONY: version bump guard-tag help build-api build-web build-all compose-build up-local down-local restart-local rebuild-local logs logs-api logs-web prune-cache prune-images prune-all clean-local env health
+.PHONY: pull deploy version bump guard-tag help build-api build-web build-all compose-build up-local down-local restart-local rebuild-local logs logs-api logs-web prune-cache prune-images prune-all clean-local env health
 
 help:
 	@echo "HDHomeRun Web Workspace — Make targets"
@@ -126,6 +126,13 @@ down-local:
 
 # Restart local stack (down + up)
 restart-local: down-local up-local
+
+# Pull the published images for VERSION
+pull:
+	docker compose -f docker-compose.local.yml pull
+
+# Deploy the published release: pull, then (re)start
+deploy: pull up-local
 
 # Rebuild images then start local stack
 rebuild-local: build-all up-local

@@ -6,8 +6,8 @@ This guide explains the Makefile targets and common workflows for building, runn
 
 Version comes only from the `VERSION` file (not overridable via `.env` or CLI). Use `make bump V=v0.1.2`, commit, then build/deploy.
 
-- `IMAGE_API`: Docker image name for the API (default: `hdhomerun-api`)
-- `IMAGE_WEB`: Docker image name for the Web UI (default: `hdhomerun-web`)
+- `IMAGE_API`: Docker image name for the API (default: `lferrarotti74/hdhomerun-api`)
+- `IMAGE_WEB`: Docker image name for the Web UI (default: `lferrarotti74/hdhomerun-web`)
 - `TAG`: Image version tag, read from the `VERSION` file. Builds refuse to overwrite an existing version tag unless `FORCE=1`.
 - `API_PORT`: Local API port (default: `8000`)
 - `WEB_PORT`: Local Web port (default: `3000`)
@@ -41,6 +41,9 @@ Version comes only from the `VERSION` file (not overridable via `.env` or CLI). 
   - Respects `NO_CACHE` and `PULL`.
 
 ## Run Targets
+
+- `make pull` / `make deploy`
+  - Pull the published images for `VERSION`; `deploy` also (re)starts the stack. This is what hosts use.
 
 - `make up-local`
   - Starts the local stack using `docker-compose.local.yml` with prebuilt images.
@@ -85,7 +88,10 @@ Version comes only from the `VERSION` file (not overridable via `.env` or CLI). 
 - Fresh build from scratch:
   - `make prune-cache prune-images`
   - `NO_CACHE=1 PULL=1 make build-all`
-  - `make up-local`
+  - `make pull` / `make deploy`
+  - Pull the published images for `VERSION`; `deploy` also (re)starts the stack. This is what hosts use.
+
+- `make up-local`
 
 - Quick rebuild without pulling base images:
   - `PULL= make build-all`
