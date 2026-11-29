@@ -1,7 +1,8 @@
 name: Docker Scout (API)
 
-# Scans the hdhomerun-api image with the shared reusable workflow. Report only: it does not
-# block merging. The weekly run catches new CVEs when no code changes.
+# Scans the hdhomerun-api image with the shared reusable workflow. The run fails when a policy
+# below is not met. It is not a required check, so it does not block merging.
+# The weekly run catches new CVEs when no code changes.
 # One workflow per image: Scout names its pull request comments after the workflow, so a
 # shared one would let the two images overwrite each other's results.
 on:
@@ -43,9 +44,9 @@ jobs:
       ignore_base: false
       recommendations: false
       enable_policy_evaluation: true
-      # Report only for now: neither findings nor unmet policies fail the job
+      # Other findings are only reported; an unmet policy fails the job
       fail_on_vulnerabilities: false
-      policy_exit_code: false
+      policy_exit_code: true
       policy_only: 'Default non-root user,No fixable critical or high vulnerabilities,No high-profile vulnerabilities,No outdated base images'
     secrets:
       DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
