@@ -6,7 +6,7 @@ Thanks for your interest in contributing! This project exposes HDHomeRun device 
 
 - Prereqs: Docker, Docker Compose, make, Node 20, Python 3.10+, curl.
 - Run from source: `docker compose up --build`
-- Build and run versioned images locally: `make rebuild-local` (hosts use `make deploy`)
+- Build and run versioned images locally: `make rebuild-local` (compose-only hosts: see [RELEASING.md](RELEASING.md))
   - API docs at `http://localhost:8000/docs`
   - Web UI at `http://localhost:3000`
   - Optional: set `NEXT_REDIRECT_BASE` to ensure server-side redirects use your host/proto.
@@ -88,5 +88,5 @@ Images are published by `.github/workflows/publish.yml` (see [RELEASING.md](RELE
 ## Releasing
 
 - Update `README.md` and `API.md` if endpoints or behaviors change.
-- Follow [RELEASING.md](RELEASING.md): `make bump V=vX.Y.Z`, commit, push, pull request to `main` (images are published automatically), then `git pull && make deploy` on the host.
+- Follow [RELEASING.md](RELEASING.md): `make bump V=vX.Y.Z`, commit, push, pull request to `main` (images are published automatically), then set the new `TAG` on the host (see [RELEASING.md](RELEASING.md)).
 - Work on `dev`; `.github/workflows/ci.yml` runs lint, build, type checks, a container smoke test and SonarCloud analysis on pull requests to `main`.

@@ -43,7 +43,7 @@ Version comes only from the `VERSION` file (not overridable via `.env` or CLI). 
 ## Run Targets
 
 - `make pull` / `make deploy`
-  - Pull the published images for `VERSION`; `deploy` also (re)starts the stack. This is what hosts use.
+  - Pull the published images for `VERSION`; `deploy` also (re)starts the stack, from a clone. Compose-only hosts use `docker compose` directly (see RELEASING.md).
 
 - `make up-local`
   - Starts the local stack using `docker-compose.local.yml` with prebuilt images.
@@ -89,7 +89,7 @@ Version comes only from the `VERSION` file (not overridable via `.env` or CLI). 
   - `make prune-cache prune-images`
   - `NO_CACHE=1 PULL=1 make build-all`
   - `make pull` / `make deploy`
-  - Pull the published images for `VERSION`; `deploy` also (re)starts the stack. This is what hosts use.
+  - Pull the published images for `VERSION`; `deploy` also (re)starts the stack, from a clone. Compose-only hosts use `docker compose` directly (see RELEASING.md).
 
 - `make up-local`
 
