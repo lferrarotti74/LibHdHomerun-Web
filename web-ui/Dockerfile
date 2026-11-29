@@ -42,9 +42,17 @@ WORKDIR /app
 ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1
 
-# Install runtime deps only
+# Security updates that the Node base image does not include yet
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends --only-upgrade \
+        libpam-modules libpam-modules-bin libpam-runtime libpam0g zlib1g \
+    && rm -rf /var/lib/apt/lists/*
+
+# Install runtime deps only, then remove npm: the app runs with node alone, and the
+# packages bundled inside npm would otherwise ship (and be scanned) with the image
 COPY --from=builder /app/package.json /app/package-lock.json ./
-RUN npm config set bin-links true && npm ci --omit=dev && npm cache clean --force
+RUN npm config set bin-links true && npm ci --omit=dev && npm cache clean --force \
+    && rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx /root/.npm
 
 # Copy built app assets
 COPY --from=builder /app/.next ./.next
