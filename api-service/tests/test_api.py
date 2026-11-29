@@ -96,7 +96,8 @@ def test_scan_start_fails_on_device_errors_and_does_not_hang(monkeypatch):
     monkeypatch.setattr(libhdhomerun_api.asyncio, "create_subprocess_exec", spawn)
     result = asyncio.run(libhdhomerun_api.HDHomeRunCLI().start_lineup_scan_http("192.0.2.1"))
     assert result["ok"] is False
-    assert "--fail" in seen and "--max-time" in seen
+    assert "--fail" in seen
+    assert "--max-time" in seen
 
 
 def run_cli(monkeypatch, output, call):
