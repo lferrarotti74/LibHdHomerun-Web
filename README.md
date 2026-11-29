@@ -62,7 +62,7 @@ A modular development stack that exposes SiliconDust HDHomeRun device controls o
 
 ## Versioning & Deployment
 - The image version lives in the `VERSION` file and is shown in the Web UI footer (`vX.Y.Z (<git hash>)`).
-- Release: `make bump V=vX.Y.Z` on `dev`, pull request to `main`; images are published to Docker Hub and GHCR. On the host: `git pull && make deploy`.
+- Release: `make bump V=vX.Y.Z` on `dev`, pull request to `main`; images are published to Docker Hub and GHCR. On the host (compose file and `.env` only): set `TAG` in `.env`, then `docker compose pull && docker compose up -d`.
 - Details, safeguards and rollback: see [RELEASING.md](RELEASING.md) and [Makefile.md](Makefile.md).
 
 ## Maintenance & Housekeeping

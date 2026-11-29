@@ -1,6 +1,6 @@
 services:
   api-service:
-    image: ${IMAGE_API:-lferrarotti74/hdhomerun-api}:${TAG:?TAG not set - run via make up-local (version comes from VERSION file)}
+    image: ${IMAGE_API:-lferrarotti74/hdhomerun-api}:${TAG:?TAG not set - set it in .env on a compose-only host, or use make up-local}
     container_name: hdhomerun-api
     ports:
       - "${API_PORT:-8000}:8000"
@@ -23,7 +23,7 @@ services:
     restart: unless-stopped
 
   web-ui:
-    image: ${IMAGE_WEB:-lferrarotti74/hdhomerun-web}:${TAG:?TAG not set - run via make up-local (version comes from VERSION file)}
+    image: ${IMAGE_WEB:-lferrarotti74/hdhomerun-web}:${TAG:?TAG not set - set it in .env on a compose-only host, or use make up-local}
     container_name: hdhomerun-web
     environment:
       API_BASE_URL: ${WEB_API_BASE:-http://hdhomerun-api:8000}
