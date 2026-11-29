@@ -35,19 +35,23 @@ jobs:
           - image: hdhomerun-api
             dockerfile: api-service/Dockerfile
             context: .
-            # Scout cannot identify our own libhdhomerun base image: include its CVEs
+            # Scout cannot identify our own libhdhomerun base image: include its CVEs and
+            # skip base image recommendations
             ignore_base: false
+            recommendations: false
           - image: hdhomerun-web
             dockerfile: web-ui/Dockerfile
             context: web-ui
             ignore_base: true
-    uses: lferrarotti74/github-workflows-templates/.github/workflows/docker-scout.yml@0e94b29326cfcbabe3623fdd0dfc56b3e4da421f
+            recommendations: true
+    uses: lferrarotti74/github-workflows-templates/.github/workflows/docker-scout.yml@128ba586707fd81eb4f919f40054bb221ecb347d
     with:
       image_name: lferrarotti74/${{ matrix.image }}
       compare_tag: latest
       dockerfile: ${{ matrix.dockerfile }}
       build_context: ${{ matrix.context }}
       ignore_base: ${{ matrix.ignore_base }}
+      recommendations: ${{ matrix.recommendations }}
       enable_policy_evaluation: true
       # Report only for now: neither findings nor unmet policies fail the job
       fail_on_vulnerabilities: false
