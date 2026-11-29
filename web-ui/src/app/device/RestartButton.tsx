@@ -1,6 +1,6 @@
 "use client";
 
-export default function RestartButton({ ip }: { ip: string }) {
+export default function RestartButton({ ip }: Readonly<{ ip: string }>) {
   const onSubmit: React.FormEventHandler<HTMLFormElement> = (e) => {
     if (!confirm("Are you sure you want to restart this device?")) {
       e.preventDefault();

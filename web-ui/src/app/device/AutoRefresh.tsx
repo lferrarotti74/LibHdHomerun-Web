@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 
-export default function AutoRefresh({ intervalMs = 2000, enabled = true, showToggle = true }: { intervalMs?: number; enabled?: boolean; showToggle?: boolean }) {
+export default function AutoRefresh({ intervalMs = 2000, enabled = true, showToggle = true }: Readonly<{ intervalMs?: number; enabled?: boolean; showToggle?: boolean }>) {
   const router = useRouter();
   const [isEnabled, setIsEnabled] = useState<boolean>(enabled);
 

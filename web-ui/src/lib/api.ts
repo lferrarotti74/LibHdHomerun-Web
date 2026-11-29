@@ -4,7 +4,8 @@
 const DEFAULT_API_BASE = "http://hdhomerun-api:8000";
 
 export function apiFetch(path: string, params: Record<string, string> = {}, init: RequestInit = {}) {
-  const base = (process.env.API_BASE_URL || DEFAULT_API_BASE).replace(/\/+$/, "");
+  let base = process.env.API_BASE_URL || DEFAULT_API_BASE;
+  while (base.endsWith("/")) base = base.slice(0, -1);
   const url = new URL(`${base}${path}`);
   Object.entries(params).forEach(([k, v]) => url.searchParams.set(k, v));
   const headers = new Headers(init.headers);

@@ -17,8 +17,8 @@ async function fetchJson<T>(path: string, params: Record<string, string>): Promi
 
 function pctClass(val: number | string, active: boolean): string {
   if (!active) return "opacity-50";
-  const num = typeof val === "number" ? val : parseFloat(String(val));
-  if (isNaN(num)) return "opacity-70";
+  const num = typeof val === "number" ? val : Number.parseFloat(String(val));
+  if (Number.isNaN(num)) return "opacity-70";
   if (num < 60) return "text-red-600";
   if (num < 80) return "text-yellow-600";
   return "text-green-600";
@@ -27,8 +27,8 @@ function pctClass(val: number | string, active: boolean): string {
 function formatMHz(freq: string | number): string {
   if (freq === "-" || freq == null) return "-";
   const raw = String(freq).trim().replace(/[a-zA-Z]/g, "");
-  const num = parseFloat(raw);
-  if (isNaN(num)) return String(freq);
+  const num = Number.parseFloat(raw);
+  if (Number.isNaN(num)) return String(freq);
   let mhz = num;
   if (num >= 100000) {
     // treat as Hz -> MHz
@@ -40,7 +40,21 @@ function formatMHz(freq: string | number): string {
   return `${mhz.toFixed(3)} MHz`;
 }
 
-export default async function DevicePage({ searchParams }: { searchParams: Promise<{ ip?: string; scan?: string }> }) {
+function tunerStatusLabel(streaming: boolean, tuned: boolean): string {
+  if (streaming) return "Streaming";
+  return tuned ? "Tuned" : "Idle";
+}
+
+// The first few programs on the tuned channel, when the current one is unknown
+function programList(programs: Program[]): string {
+  if (programs.length === 0) return "-";
+  return programs
+    .slice(0, 4)
+    .map((p) => (p.name ? `${p.program} ${p.name}` : `${p.program || p.raw}`))
+    .join(", ");
+}
+
+export default async function DevicePage({ searchParams }: Readonly<{ searchParams: Promise<{ ip?: string; scan?: string }> }>) {
   const params = await searchParams;
   const ip = params?.ip;
   const scanFlag = params?.scan === "1";
@@ -71,7 +85,7 @@ export default async function DevicePage({ searchParams }: { searchParams: Promi
   // Discover: get TunerCount to drive dynamic tuner list (fallback: 2)
   const discoverRes = await fetchJson<DiscoverResponse>("/discover/json", { ip });
   const tunerCountRaw = discoverRes?.data?.TunerCount ?? 2;
-  const tunerCount = Math.max(1, parseInt(String(tunerCountRaw), 10) || 2);
+  const tunerCount = Math.max(1, Number.parseInt(String(tunerCountRaw), 10) || 2);
   const discoverLink = `/api/discover/json?ip=${encodeURIComponent(ip)}`;
 
   // Use dynamic tuner indexes
@@ -102,8 +116,7 @@ export default async function DevicePage({ searchParams }: { searchParams: Promi
     : await Promise.all(
         tunerIndexes.map((t, idx) => {
           const vchObj: TunerVchannel = tunerVchannels[idx] ?? {};
-          const vchRaw = vchObj?.vchannel;
-          const vchStr = typeof vchRaw === "string" ? vchRaw : (vchRaw != null ? String(vchRaw) : "");
+          const vchStr = String(vchObj?.vchannel ?? "");
           const isNumericVch = /^\d+$/.test(vchStr);
           if (!isNumericVch) return Promise.resolve(null);
           return fetchJson<ResolvedProgram>("/tuner/program/by_vchannel", { device: ip!, tuner: String(t), vchannel: vchStr });
@@ -142,18 +155,18 @@ export default async function DevicePage({ searchParams }: { searchParams: Promi
               const targetObj: TunerTarget = tunerTargets[idx] ?? {};
               const target = targetObj?.target || "";
               const locked = typeof status?.lock === "string" && status.lock !== "none";
-              const bpsNum = parseInt(String(status?.bps || 0), 10) || 0;
-              const ppsNum = parseInt(String(status?.pps || 0), 10) || 0;
+              const bpsNum = Number.parseInt(String(status?.bps || 0), 10) || 0;
+              const ppsNum = Number.parseInt(String(status?.pps || 0), 10) || 0;
               const streaming = !!target && target !== "none";
               const tuned = locked || bpsNum > 0 || ppsNum > 0;
-              const statusLabel = streaming ? "Streaming" : tuned ? "Tuned" : "Idle";
+              const statusLabel = tunerStatusLabel(streaming, tuned);
               const vchObj: TunerVchannel = tunerVchannels[idx] ?? {};
               const vch = vchObj?.vchannel || status?.ch || "-";
               const si: StreamInfo = tunerStreaminfo[idx] ?? {};
               const programs: Program[] = Array.isArray(si?.programs) ? si.programs : [];
               const activeProgram: ResolvedProgram = resolvedPrograms[idx] ?? {};
               const activeName = activeProgram?.name || null;
-              const programDisplay = activeName ? activeName : (programs.length > 0 ? programs.map((p) => (p.name ? `${p.program} ${p.name}` : `${p.program || p.raw}`)).slice(0, 4).join(", ") : "-");
+              const programDisplay = activeName || programList(programs);
               const chRaw = status?.ch || "-";
               const freqCandidate = typeof chRaw === "string" && chRaw.includes(":") ? chRaw.split(":")[1] : chRaw;
               const dvbLocked = typeof status?.lock === "string" && status.lock.startsWith("t8dvb");
