@@ -1,0 +1,34 @@
+name: Sync Docker Hub description
+
+# Publishes DOCKERHUB-api.md and DOCKERHUB-web.md as the Docker Hub repository overviews.
+# Edits made directly on the Docker Hub website are overwritten.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'DOCKERHUB-api.md'
+      - 'DOCKERHUB-web.md'
+      - '.github/workflows/dockerhub-description.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dockerhub-description-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  sync:
+    strategy:
+      fail-fast: false
+      matrix:
+        image: [api, web]
+    uses: lferrarotti74/github-workflows-templates/.github/workflows/dockerhub-description.yml@55e5fa0d86e5f69b2c1ae389b77bea06c6b0d5c7
+    with:
+      repository: lferrarotti74/hdhomerun-${{ matrix.image }}
+      readme_filepath: ./DOCKERHUB-${{ matrix.image }}.md
+    secrets:
+      DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+      DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}

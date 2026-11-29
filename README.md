@@ -30,6 +30,7 @@ A modular development stack that exposes SiliconDust HDHomeRun device controls o
 - `VERSION` — single source of the image version (shown in the UI footer)
 - `RELEASING.md` — versioning, deploy and rollback workflow
 - `API.md` — API reference
+- `DOCKERHUB-api.md`, `DOCKERHUB-web.md` — Docker Hub overviews, published on changes to `main`
 - `hdhome_run_service_architecture.md` — design notes
 - `.dockerignore` — added to slim build contexts
 
