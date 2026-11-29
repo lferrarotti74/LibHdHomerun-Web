@@ -53,9 +53,9 @@ Endpoint details: [API.md](API.md).
 ## Build, run and release
 
 - `docker-compose.yml`: builds both services from source (dev/try-out; mounts only `api-service/`).
-- `docker-compose.local.yml`: runs the prebuilt `hdhomerun-api` / `hdhomerun-web` images at the version in `VERSION`; this is what the deploy host runs. The web container starts only after the API is healthy.
+- `docker-compose.local.yml`: runs the prebuilt published `lferrarotti74/hdhomerun-api` / `hdhomerun-web` images at the version in `VERSION`; this is what the deploy host runs. The web container starts only after the API is healthy.
 - Images are built with the Makefile (`make build-all`, `make up-local`, `make rebuild-local`); see [Makefile.md](Makefile.md).
-- Versioning (`VERSION` file, immutable tags), the git-over-SSH deploy flow and rollback: [RELEASING.md](RELEASING.md).
+- Versioning (`VERSION` file, immutable tags), publishing, deploy and rollback: [RELEASING.md](RELEASING.md).
 - Configuration lives in `.env` per host (see `.env.example`): `API_PORT`, `WEB_PORT`, `WEB_API_BASE`, `API_SERVICE_KEY`, `NEXT_REDIRECT_BASE`.
 
 ## Repository layout
@@ -71,4 +71,3 @@ API.md, Makefile.md, RELEASING.md, CONTRIBUTING.md
 
 - **Stream proxy:** converting the device MPEG-TS stream to HLS/DASH (ffmpeg/gstreamer) for in-browser playback. The UI only shows tuner status and the stream target today.
 - **Real authentication, caching or a database** for multi-user or internet-facing use.
-- **Multi-arch images / registry publishing:** the base image supports amd64 and arm64; images are currently built on the deploy host. CI (`.github/workflows/ci.yml`) builds and tests them but does not publish yet.

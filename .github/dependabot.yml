@@ -1,0 +1,43 @@
+# Updates are proposed against dev and reach main through the usual pull request.
+version: 2
+updates:
+  - package-ecosystem: "docker"
+    directories: ["/api-service", "/web-ui"]
+    schedule:
+      interval: "weekly"
+      day: "saturday"
+      time: "04:00"
+    target-branch: "dev"
+    open-pull-requests-limit: 10
+    ignore:
+      # CI and the Dockerfile share the Node major: upgrade them together by hand
+      - dependency-name: "node"
+        update-types: ["version-update:semver-major"]
+
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "daily"
+    target-branch: "dev"
+    open-pull-requests-limit: 10
+    ignore:
+      - dependency-name: "softprops/action-gh-release"
+        update-types: ["version-update:semver-major"]
+
+  - package-ecosystem: "npm"
+    directory: "/web-ui"
+    schedule:
+      interval: "weekly"
+      day: "saturday"
+      time: "04:00"
+    target-branch: "dev"
+    open-pull-requests-limit: 5
+
+  - package-ecosystem: "pip"
+    directory: "/api-service"
+    schedule:
+      interval: "weekly"
+      day: "saturday"
+      time: "04:00"
+    target-branch: "dev"
+    open-pull-requests-limit: 5

@@ -6,7 +6,7 @@ Thanks for your interest in contributing! This project exposes HDHomeRun device 
 
 - Prereqs: Docker, Docker Compose, make, Node 20, Python 3.10+, curl.
 - Run from source: `docker compose up --build`
-- Run versioned images (as on the deploy host): `make rebuild-local`
+- Build and run versioned images locally: `make rebuild-local` (hosts use `make deploy`)
   - API docs at `http://localhost:8000/docs`
   - Web UI at `http://localhost:3000`
   - Optional: set `NEXT_REDIRECT_BASE` to ensure server-side redirects use your host/proto.
@@ -53,9 +53,9 @@ Thanks for your interest in contributing! This project exposes HDHomeRun device 
     --push .
   ```
 
-## Pushing to a registry (optional, not currently used)
+## Pushing to a registry (manual, optional)
 
-The project is deployed by building on the host (see [RELEASING.md](RELEASING.md)); no registry is required. If you later publish images, for example to Docker Hub:
+Images are published by `.github/workflows/publish.yml` (see [RELEASING.md](RELEASING.md)). To push your own manually, for example:
 
 1. Login: `docker login`
 2. Build and push multi-arch (API as example):
@@ -88,5 +88,5 @@ The project is deployed by building on the host (see [RELEASING.md](RELEASING.md
 ## Releasing
 
 - Update `README.md` and `API.md` if endpoints or behaviors change.
-- Follow [RELEASING.md](RELEASING.md): `make bump V=vX.Y.Z`, commit, push, then `git pull && make rebuild-local` on the deploy host.
-- `.github/workflows/ci.yml` runs lint, build, type checks, a container smoke test and SonarCloud analysis on pull requests to `main`.
+- Follow [RELEASING.md](RELEASING.md): `make bump V=vX.Y.Z`, commit, push, pull request to `main` (images are published automatically), then `git pull && make deploy` on the host.
+- Work on `dev`; `.github/workflows/ci.yml` runs lint, build, type checks, a container smoke test and SonarCloud analysis on pull requests to `main`.

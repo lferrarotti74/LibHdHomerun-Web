@@ -9,7 +9,7 @@ A modular development stack that exposes SiliconDust HDHomeRun device controls o
 
 ## Quick Start
 - Build from source and run: `docker compose up --build`
-- Versioned images (as deployed): `make rebuild-local` (builds `hdhomerun-*:<VERSION>` then starts `docker-compose.local.yml`)
+- Build versioned images locally: `make rebuild-local` (builds `lferrarotti74/hdhomerun-*:<VERSION>` then starts `docker-compose.local.yml`)
 - API docs: `http://localhost:8000/docs`
 - Web UI: `http://localhost:3000`
 - Device page (example): `http://localhost:3000/device?ip=<device-ip>&scan=1`
@@ -62,7 +62,7 @@ A modular development stack that exposes SiliconDust HDHomeRun device controls o
 
 ## Versioning & Deployment
 - The image version lives in the `VERSION` file and is shown in the Web UI footer (`vX.Y.Z (<git hash>)`).
-- Release: `make bump V=vX.Y.Z`, commit, `git push`; on the host `git pull && make rebuild-local`.
+- Release: `make bump V=vX.Y.Z` on `dev`, pull request to `main`; images are published to Docker Hub and GHCR. On the host: `git pull && make deploy`.
 - Details, safeguards and rollback: see [RELEASING.md](RELEASING.md) and [Makefile.md](Makefile.md).
 
 ## Maintenance & Housekeeping
