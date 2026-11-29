@@ -1,5 +1,21 @@
 # LibHDHomeRun Web — API + UI Stack
 
+[![CI](https://github.com/lferrarotti74/LibHdHomerun-Web/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/lferrarotti74/LibHdHomerun-Web/actions/workflows/ci.yml)
+[![Publish images](https://github.com/lferrarotti74/LibHdHomerun-Web/actions/workflows/publish.yml/badge.svg?branch=main)](https://github.com/lferrarotti74/LibHdHomerun-Web/actions/workflows/publish.yml)
+[![Release](https://img.shields.io/github/v/release/lferrarotti74/LibHdHomerun-Web)](https://github.com/lferrarotti74/LibHdHomerun-Web/releases)
+[![License](https://img.shields.io/github/license/lferrarotti74/LibHdHomerun-Web)](LICENSE)
+
+[![API image pulls](https://img.shields.io/docker/pulls/lferrarotti74/hdhomerun-api?label=api%20pulls)](https://hub.docker.com/r/lferrarotti74/hdhomerun-api)
+[![API image size](https://img.shields.io/docker/image-size/lferrarotti74/hdhomerun-api/latest?label=api%20image%20size)](https://hub.docker.com/r/lferrarotti74/hdhomerun-api)
+[![Web image pulls](https://img.shields.io/docker/pulls/lferrarotti74/hdhomerun-web?label=web%20pulls)](https://hub.docker.com/r/lferrarotti74/hdhomerun-web)
+[![Web image size](https://img.shields.io/docker/image-size/lferrarotti74/hdhomerun-web/latest?label=web%20image%20size)](https://hub.docker.com/r/lferrarotti74/hdhomerun-web)
+
+<!-- SonarQube Badges -->
+[![Quality Gate Status](https://sonarcloud.io/api/project_badges/measure?project=lferrarotti74_LibHdHomerun-Web&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=lferrarotti74_LibHdHomerun-Web)
+[![Security Rating](https://sonarcloud.io/api/project_badges/measure?project=lferrarotti74_LibHdHomerun-Web&metric=security_rating)](https://sonarcloud.io/summary/new_code?id=lferrarotti74_LibHdHomerun-Web)
+[![Maintainability Rating](https://sonarcloud.io/api/project_badges/measure?project=lferrarotti74_LibHdHomerun-Web&metric=sqale_rating)](https://sonarcloud.io/summary/new_code?id=lferrarotti74_LibHdHomerun-Web)
+[![Reliability Rating](https://sonarcloud.io/api/project_badges/measure?project=lferrarotti74_LibHdHomerun-Web&metric=reliability_rating)](https://sonarcloud.io/summary/new_code?id=lferrarotti74_LibHdHomerun-Web)
+
 A modular development stack that exposes SiliconDust HDHomeRun device controls over HTTP, SSE, and WebSocket, with a Next.js dashboard for monitoring and lineup scans.
 
 ## Services & Stack
