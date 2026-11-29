@@ -1,19 +1,24 @@
 import Link from "next/link";
+import { apiFetch } from "@/lib/api";
+import type { Device, DevicesResponse } from "@/lib/types";
 
-async function fetchDevices() {
+// Discovery must run for each request, not once at build time.
+export const dynamic = "force-dynamic";
+
+async function fetchDevices(): Promise<Device[]> {
   try {
-    const res = await fetch('/api/devices', { cache: 'no-store' });
-    if (!res.ok) return null;
-    const data = await res.json();
-    return Array.isArray(data?.devices) ? data.devices : [];
+    const res = await apiFetch("/devices");
+    if (!res.ok) return [];
+    const data = (await res.json()) as DevicesResponse;
+    return Array.isArray(data.devices) ? data.devices : [];
   } catch {
-    return null;
+    return [];
   }
 }
 
 export default async function Home() {
   const devices = await fetchDevices();
-  const hasDevices = !!devices && devices.length > 0;
+  const hasDevices = devices.length > 0;
 
   return (
     <div className="flex-1 bg-background text-foreground">
@@ -48,7 +53,7 @@ export default async function Home() {
           <div className="rounded-md border p-4">
             <h2 className="text-lg font-medium mb-2">Discovered Devices</h2>
             <ul className="space-y-2">
-              {devices!.map((d: any) => (
+              {devices.map((d) => (
                 <li key={`${d.id}-${d.ip}`} className="flex items-center justify-between">
                   <div>
                     <div className="font-mono text-sm">id: {d.id}</div>

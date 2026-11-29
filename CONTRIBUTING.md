@@ -89,4 +89,4 @@ The project is deployed by building on the host (see [RELEASING.md](RELEASING.md
 
 - Update `README.md` and `API.md` if endpoints or behaviors change.
 - Follow [RELEASING.md](RELEASING.md): `make bump V=vX.Y.Z`, commit, push, then `git pull && make rebuild-local` on the deploy host.
-- `.github/workflows/docker.yml` (multi-arch build + push to Docker Hub) is kept for a future GitHub repository and is inactive until one exists.
+- `.github/workflows/ci.yml` runs lint, build, type checks, a container smoke test and SonarCloud analysis on pull requests to `main`.

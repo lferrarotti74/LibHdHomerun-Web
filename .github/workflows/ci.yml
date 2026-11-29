@@ -1,0 +1,110 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  web:
+    name: Web UI (lint, build, types)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web-ui
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 20 # same major as web-ui/Dockerfile
+          cache: npm
+          cache-dependency-path: web-ui/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
+      # after the build, which generates next-env.d.ts and the route types
+      - run: npx --no-install tsc --noEmit
+
+  api:
+    name: API (dependencies, import)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14" # same as the container image
+      - run: pip install -r api-service/requirements.txt
+      - run: python -m compileall -q api-service
+      - run: python -c "import main"
+        working-directory: api-service
+
+  containers:
+    name: Containers (build and smoke test)
+    runs-on: ubuntu-latest
+    env:
+      API_SERVICE_KEY: ci-only-test-key
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Build both images
+        run: make build-all
+      - name: Start the stack
+        run: make up-local
+      - name: Smoke test
+        run: |
+          set -euo pipefail
+          code() { curl -s -o /dev/null -m 30 -w '%{http_code}' "$1" || true; }
+          expect() {
+            got=$(code "$2")
+            echo "$1: $got (expected $3)"
+            [ "$got" = "$3" ]
+          }
+          for _ in $(seq 1 30); do [ "$(code http://127.0.0.1:3000/)" = 200 ] && break; sleep 2; done
+          expect "API health" http://127.0.0.1:8000/health 200
+          expect "API without key" http://127.0.0.1:8000/devices 401
+          expect "Web home page" http://127.0.0.1:3000/ 200
+          expect "Web proxy adds key" http://127.0.0.1:3000/api/devices 200
+          curl -s http://127.0.0.1:3000/ | grep -q "$(cat VERSION)"
+      - name: The API key must not be built into the web UI
+        run: |
+          if docker exec hdhomerun-web grep -rqF -- "$API_SERVICE_KEY" .next; then
+            echo "API key found in built files"; exit 1
+          fi
+      - name: Logs on failure
+        if: failure()
+        run: docker logs hdhomerun-api; docker logs hdhomerun-web
+
+  sonarqube:
+    name: SonarQube Analysis
+    runs-on: ubuntu-latest
+    # Dependabot and fork pull requests do not receive SONAR_TOKEN
+    if: github.actor != 'dependabot[bot]' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # full history for accurate analysis
+      - name: Read version
+        run: echo "APP_VERSION=$(cat VERSION)" >> "$GITHUB_ENV"
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.sonar/cache
+          key: ${{ runner.os }}-sonar
+          restore-keys: ${{ runner.os }}-sonar
+      - uses: SonarSource/sonarqube-scan-action@70bad232163b09d998ea0707ee80c0ec80798c16 # v8.5.1
+        with:
+          args: -Dsonar.projectVersion=${{ env.APP_VERSION }}
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}

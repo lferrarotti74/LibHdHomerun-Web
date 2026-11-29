@@ -71,4 +71,4 @@ API.md, Makefile.md, RELEASING.md, CONTRIBUTING.md
 
 - **Stream proxy:** converting the device MPEG-TS stream to HLS/DASH (ffmpeg/gstreamer) for in-browser playback. The UI only shows tuner status and the stream target today.
 - **Real authentication, caching or a database** for multi-user or internet-facing use.
-- **Multi-arch images / registry publishing:** the base image supports amd64 and arm64; images are currently built on the deploy host. A CI workflow exists in `.github/workflows/docker.yml` but is inactive without a GitHub repository.
+- **Multi-arch images / registry publishing:** the base image supports amd64 and arm64; images are currently built on the deploy host. CI (`.github/workflows/ci.yml`) builds and tests them but does not publish yet.

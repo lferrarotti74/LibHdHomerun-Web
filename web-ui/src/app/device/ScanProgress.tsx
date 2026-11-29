@@ -43,7 +43,7 @@ export default function ScanProgress({ ip, source = "Antenna", autoRedirect = tr
     const es = new EventSource(url);
     esRef.current = es;
 
-    const onStarted = (ev: MessageEvent) => {
+    const onStarted = () => {
       setStarted(true);
       setError(null);
     };
@@ -53,7 +53,7 @@ export default function ScanProgress({ ip, source = "Antenna", autoRedirect = tr
         setParsed(data || {});
         setStarted(true);
         setError(null);
-      } catch (e) {
+      } catch {
         // keep raw for debugging
       }
     };
@@ -74,7 +74,7 @@ export default function ScanProgress({ ip, source = "Antenna", autoRedirect = tr
         setError("SSE connection error");
       }
     };
-    const onError = (_ev: Event) => {
+    const onError = () => {
       // Keep SSE alive; do not spam the UI if it reconnects
       setError("SSE connection error");
     };
@@ -119,7 +119,10 @@ export default function ScanProgress({ ip, source = "Antenna", autoRedirect = tr
     };
     const id = setInterval(poll, 2000);
     poll();
-    return () => clearInterval(id);
+    return () => {
+      cancelled = true;
+      clearInterval(id);
+    };
   }, [ip, active, router, autoRedirect]);
 
   const percent = Math.max(0, Math.min(100, parsed.progress_percent ?? 0));

@@ -3,12 +3,13 @@ import RestartButton from "./RestartButton";
 import AutoRefresh from "./AutoRefresh";
 import ScanProgress from "./ScanProgress";
 import { apiFetch } from "@/lib/api";
+import type { DiscoverResponse, Program, ResolvedProgram, StreamInfo, SysInfo, TunerStatus, TunerTarget, TunerVchannel } from "@/lib/types";
 
 // Called on the server only: talks to the API directly, never via the request's Host header.
-async function fetchJson(path: string, params: Record<string, string>) {
+async function fetchJson<T>(path: string, params: Record<string, string>): Promise<T | null> {
   try {
     const res = await apiFetch(path, params);
-    return res.ok ? await res.json() : null;
+    return res.ok ? ((await res.json()) as T) : null;
   } catch {
     return null;
   }
@@ -58,18 +59,18 @@ export default async function DevicePage({ searchParams }: { searchParams: Promi
   const [hwmodelRes, modelRes, versionRes] = scanFlag
     ? [null, null, null]
     : await Promise.all([
-        fetchJson("/sys/hwmodel", { device: ip }),
-        fetchJson("/sys/model", { device: ip }),
-        fetchJson("/sys/version", { device: ip }),
+        fetchJson<SysInfo>("/sys/hwmodel", { device: ip }),
+        fetchJson<SysInfo>("/sys/model", { device: ip }),
+        fetchJson<SysInfo>("/sys/version", { device: ip }),
       ]);
 
-  const hwmodel = (hwmodelRes as any)?.hwmodel || (scanFlag ? "-" : "unknown");
-  const model = (modelRes as any)?.model || (scanFlag ? "-" : "unknown");
-  const version = (versionRes as any)?.version || (scanFlag ? "-" : "unknown");
+  const hwmodel = hwmodelRes?.hwmodel || (scanFlag ? "-" : "unknown");
+  const model = modelRes?.model || (scanFlag ? "-" : "unknown");
+  const version = versionRes?.version || (scanFlag ? "-" : "unknown");
 
   // Discover: get TunerCount to drive dynamic tuner list (fallback: 2)
-  const discoverRes = await fetchJson("/discover/json", { ip });
-  const tunerCountRaw = (discoverRes as any)?.data?.TunerCount ?? 2;
+  const discoverRes = await fetchJson<DiscoverResponse>("/discover/json", { ip });
+  const tunerCountRaw = discoverRes?.data?.TunerCount ?? 2;
   const tunerCount = Math.max(1, parseInt(String(tunerCountRaw), 10) || 2);
   const discoverLink = `/api/discover/json?ip=${encodeURIComponent(ip)}`;
 
@@ -79,37 +80,37 @@ export default async function DevicePage({ searchParams }: { searchParams: Promi
   const tunerStatuses = scanFlag
     ? tunerIndexes.map(() => null)
     : await Promise.all(
-        tunerIndexes.map((t) => fetchJson("/tuner/status", { device: ip!, tuner: String(t) }))
+        tunerIndexes.map((t) => fetchJson<TunerStatus>("/tuner/status", { device: ip!, tuner: String(t) }))
       );
   const tunerTargets = scanFlag
     ? tunerIndexes.map(() => null)
     : await Promise.all(
-        tunerIndexes.map((t) => fetchJson("/tuner/target", { device: ip!, tuner: String(t) }))
+        tunerIndexes.map((t) => fetchJson<TunerTarget>("/tuner/target", { device: ip!, tuner: String(t) }))
       );
   const tunerVchannels = scanFlag
     ? tunerIndexes.map(() => null)
     : await Promise.all(
-        tunerIndexes.map((t) => fetchJson("/tuner/vchannel", { device: ip!, tuner: String(t) }))
+        tunerIndexes.map((t) => fetchJson<TunerVchannel>("/tuner/vchannel", { device: ip!, tuner: String(t) }))
       );
   const tunerStreaminfo = scanFlag
     ? tunerIndexes.map(() => null)
     : await Promise.all(
-        tunerIndexes.map((t) => fetchJson("/tuner/streaminfo", { device: ip!, tuner: String(t) }))
+        tunerIndexes.map((t) => fetchJson<StreamInfo>("/tuner/streaminfo", { device: ip!, tuner: String(t) }))
       );
   const resolvedPrograms = scanFlag
     ? await Promise.all(tunerIndexes.map(() => Promise.resolve(null)))
     : await Promise.all(
         tunerIndexes.map((t, idx) => {
-          const vchObj = (tunerVchannels[idx] || {}) as any;
+          const vchObj: TunerVchannel = tunerVchannels[idx] ?? {};
           const vchRaw = vchObj?.vchannel;
           const vchStr = typeof vchRaw === "string" ? vchRaw : (vchRaw != null ? String(vchRaw) : "");
           const isNumericVch = /^\d+$/.test(vchStr);
           if (!isNumericVch) return Promise.resolve(null);
-          return fetchJson("/tuner/program/by_vchannel", { device: ip!, tuner: String(t), vchannel: vchStr });
+          return fetchJson<ResolvedProgram>("/tuner/program/by_vchannel", { device: ip!, tuner: String(t), vchannel: vchStr });
         })
       );
 
-  const streamingAny = !scanFlag && tunerTargets.some((x) => !!x && (x as any)?.target && (x as any)?.target !== "none");
+  const streamingAny = !scanFlag && tunerTargets.some((x) => !!x?.target && x.target !== "none");
 
   return (
     <div className="flex-1 bg-background text-foreground">
@@ -137,8 +138,8 @@ export default async function DevicePage({ searchParams }: { searchParams: Promi
           )}
           <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,30rem),1fr))] gap-4">
             {tunerIndexes.map((t, idx) => {
-              const status = (tunerStatuses[idx] || {}) as any;
-              const targetObj = (tunerTargets[idx] || {}) as any;
+              const status: TunerStatus = tunerStatuses[idx] ?? {};
+              const targetObj: TunerTarget = tunerTargets[idx] ?? {};
               const target = targetObj?.target || "";
               const locked = typeof status?.lock === "string" && status.lock !== "none";
               const bpsNum = parseInt(String(status?.bps || 0), 10) || 0;
@@ -146,11 +147,11 @@ export default async function DevicePage({ searchParams }: { searchParams: Promi
               const streaming = !!target && target !== "none";
               const tuned = locked || bpsNum > 0 || ppsNum > 0;
               const statusLabel = streaming ? "Streaming" : tuned ? "Tuned" : "Idle";
-              const vchObj = (tunerVchannels[idx] || {}) as any;
+              const vchObj: TunerVchannel = tunerVchannels[idx] ?? {};
               const vch = vchObj?.vchannel || status?.ch || "-";
-              const si = (tunerStreaminfo[idx] || {}) as any;
-              const programs: any[] = Array.isArray(si?.programs) ? si.programs : [];
-              const activeProgram = (resolvedPrograms[idx] || {}) as any;
+              const si: StreamInfo = tunerStreaminfo[idx] ?? {};
+              const programs: Program[] = Array.isArray(si?.programs) ? si.programs : [];
+              const activeProgram: ResolvedProgram = resolvedPrograms[idx] ?? {};
               const activeName = activeProgram?.name || null;
               const programDisplay = activeName ? activeName : (programs.length > 0 ? programs.map((p) => (p.name ? `${p.program} ${p.name}` : `${p.program || p.raw}`)).slice(0, 4).join(", ") : "-");
               const chRaw = status?.ch || "-";

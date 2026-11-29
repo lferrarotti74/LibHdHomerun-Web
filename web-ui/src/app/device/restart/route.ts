@@ -15,7 +15,7 @@ export async function POST(request: Request) {
     if (res.ok && data?.ready) {
       try {
         await apiFetch("/lineup/scan/start", { ip, source: "Antenna" }, { method: "POST" });
-      } catch (e) {
+      } catch {
         // Ignore scan start errors; user can still navigate
       }
     }
