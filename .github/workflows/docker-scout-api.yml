@@ -1,0 +1,52 @@
+name: Docker Scout (API)
+
+# Scans the hdhomerun-api image with the shared reusable workflow. Report only: it does not
+# block merging. The weekly run catches new CVEs when no code changes.
+# One workflow per image: Scout names its pull request comments after the workflow, so a
+# shared one would let the two images overwrite each other's results.
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'api-service/**'
+      - 'LICENSE'
+      - 'licenses/**'
+      - '.github/workflows/docker-scout-api.yml'
+      - '!**.md'
+      - 'THIRD_PARTY_NOTICES.md'
+  schedule:
+    - cron: '23 5 * * 1'
+  workflow_dispatch:
+
+concurrency:
+  group: docker-scout-api-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  pull-requests: write # Scout comments its result on the pull request
+
+jobs:
+  scout:
+    # Dependabot and fork pull requests do not receive the Docker Hub secrets
+    if: >-
+      github.actor != 'dependabot[bot]' &&
+      (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+    uses: lferrarotti74/github-workflows-templates/.github/workflows/docker-scout.yml@128ba586707fd81eb4f919f40054bb221ecb347d
+    with:
+      image_name: lferrarotti74/hdhomerun-api
+      compare_tag: latest
+      dockerfile: api-service/Dockerfile
+      build_context: .
+      # Scout cannot identify our own libhdhomerun base image: include its CVEs and
+      # skip base image recommendations
+      ignore_base: false
+      recommendations: false
+      enable_policy_evaluation: true
+      # Report only for now: neither findings nor unmet policies fail the job
+      fail_on_vulnerabilities: false
+      policy_exit_code: false
+      policy_only: 'Default non-root user,No fixable critical or high vulnerabilities,No high-profile vulnerabilities,No outdated base images'
+    secrets:
+      DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+      DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
