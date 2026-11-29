@@ -4,7 +4,7 @@ Thanks for your interest in contributing! This project exposes HDHomeRun device 
 
 ## Getting Started
 
-- Prereqs: Docker, Docker Compose, make, Node 20, Python 3.10+, curl.
+- Prereqs: Docker, Docker Compose, make, Node 26, Python 3.10+, curl.
 - Run from source: `docker compose up --build`
 - Build and run versioned images locally: `make rebuild-local` (compose-only hosts: see [RELEASING.md](RELEASING.md))
   - API docs at `http://localhost:8000/docs`
