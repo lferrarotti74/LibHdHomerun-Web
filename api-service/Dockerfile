@@ -25,9 +25,11 @@ LABEL org.opencontainers.image.title="HDHomeRun API Service" \
 
 USER root
 # Ensure Python and curl are available (base image is Ubuntu)
-RUN apt-get update && apt-get install -y python3 python3-pip python3-venv curl && rm -rf /var/lib/apt/lists/*
-# Create and use a virtualenv to avoid PEP 668 restrictions
-RUN python3 -m venv /opt/venv
+# The virtualenv avoids PEP 668 restrictions
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ca-certificates curl python3 python3-pip python3-venv \
+    && rm -rf /var/lib/apt/lists/* \
+    && python3 -m venv /opt/venv
 ENV PATH="/opt/venv/bin:$PATH"
 
 ENV LD_LIBRARY_PATH=/libhdhomerun

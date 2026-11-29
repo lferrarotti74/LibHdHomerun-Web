@@ -11,7 +11,7 @@ interface ParsedScan {
   found?: number | null;
 }
 
-export default function ScanProgress({ ip, source = "Antenna", autoRedirect = true, active = false }: { ip: string; source?: string; autoRedirect?: boolean; active?: boolean }) {
+export default function ScanProgress({ ip, source = "Antenna", autoRedirect = true, active = false }: Readonly<{ ip: string; source?: string; autoRedirect?: boolean; active?: boolean }>) {
   const router = useRouter();
   const [started, setStarted] = useState<boolean>(false);
   const [parsed, setParsed] = useState<ParsedScan>({});
@@ -29,7 +29,7 @@ export default function ScanProgress({ ip, source = "Antenna", autoRedirect = tr
     if (!active) return;
     if (startAttemptedRef.current) return;
     startAttemptedRef.current = true;
-    (async () => {
+    void (async () => {
       try {
         const query = new URLSearchParams({ ip, source: source || "Antenna" });
         await fetch(`/api/lineup/scan/start?${query}`, { method: "POST" });
@@ -117,8 +117,8 @@ export default function ScanProgress({ ip, source = "Antenna", autoRedirect = tr
         }
       } catch {}
     };
-    const id = setInterval(poll, 2000);
-    poll();
+    const id = setInterval(() => void poll(), 2000);
+    void poll();
     return () => {
       cancelled = true;
       clearInterval(id);
