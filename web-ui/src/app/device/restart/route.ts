@@ -1,11 +1,14 @@
 import { NextResponse } from "next/server";
 import { apiFetch } from "@/lib/api";
+import { crossOriginResponse, isSameOrigin } from "@/lib/same-origin";
 
 const REDIRECT_BASE = process.env.NEXT_REDIRECT_BASE || "";
 
 export async function POST(request: Request) {
+  if (!isSameOrigin(request)) return crossOriginResponse();
   const formData = await request.formData();
-  const ip = String(formData.get("ip") || "");
+  const ipField = formData.get("ip");
+  const ip = typeof ipField === "string" ? ipField : "";
   if (!ip) return NextResponse.json({ error: "missing ip" }, { status: 400 });
 
   try {
