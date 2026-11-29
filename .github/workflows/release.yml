@@ -32,8 +32,10 @@ jobs:
 
   release:
     needs: check
+    # Must cover everything the reusable workflow declares, or the run fails at startup
     permissions:
-      contents: write
+      contents: write # create the tag and the release
+      packages: write # declared by the template; this repository publishes in publish.yml
     uses: lferrarotti74/github-workflows-templates/.github/workflows/create-release.yml@55e5fa0d86e5f69b2c1ae389b77bea06c6b0d5c7
     with:
       tag: ${{ inputs.tag }}
