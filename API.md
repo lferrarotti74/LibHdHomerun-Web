@@ -5,8 +5,13 @@ proxy routes exposed by `web-ui`. Interactive docs: `http://<host>:8000/docs`.
 
 Base URL: `http://<host>:8000` (default port `API_PORT=8000`).
 
-`device` accepts a device id or an IP address. `tuner` is the tuner index and
+`device` accepts a device id, an IPv4 address or a hostname. `tuner` is the tuner index and
 defaults to `0` when omitted.
+
+Input is validated, and invalid values get `422`: `device` and `ip` allow only letters,
+digits, `.` and `-`; `source` and `target` allow letters, digits, `_` and `-`. `interval`
+is 0.5–60 seconds on the event streams. On `/sys/restart/wait`, `timeout` is 1–120 and
+`interval` 0.5–10 seconds.
 
 ## Authentication
 
@@ -118,6 +123,10 @@ The footer on every page shows the deployed version (see [RELEASING.md](RELEASIN
 | `GET /api/lineup/scan/parsed?device=` | `/lineup/scan/parsed` |
 | `POST /api/lineup/scan/start?ip=&source=` | `/lineup/scan/start` |
 | `GET /api/lineup/scan/sse?ip=&source=` (SSE) | `/lineup/scan/sse` |
+
+`POST /api/lineup/scan/start` and `POST /device/restart` refuse (`403`) requests whose
+`Origin` is another site. Behind a reverse proxy that changes the host name, set
+`NEXT_REDIRECT_BASE` to the public address. Requests without `Origin` (e.g. `curl`) are accepted.
 | `POST /device/restart` (form field `ip`) | `/sys/restart/wait`, then `/lineup/scan/start`, then redirects to `/device?ip=<ip>&scan=1` |
 
 The redirect origin is built from `X-Forwarded-Proto` + `Host`, or from `NEXT_REDIRECT_BASE` when set.

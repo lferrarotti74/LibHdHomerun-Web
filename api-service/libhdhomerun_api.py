@@ -339,6 +339,9 @@ class HDHomeRunCLI:
         except Exception as e:
             result["error"] = str(e)
             return result
+        # Bound the polling loop whatever the caller asks for
+        timeout = max(1, min(timeout, 120))
+        interval = max(0.5, min(interval, 10.0))
         # Give the device a short window to go down
         await asyncio.sleep(3)
         import time

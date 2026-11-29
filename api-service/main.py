@@ -10,6 +10,12 @@ from fastapi.middleware.cors import CORSMiddleware
 
 import json
 import os
+import re
+
+# Accepted input. Values end up in URLs and in hdhomerun_config arguments, so a device
+# is a device id, an IPv4 address or a plain hostname, and nothing else.
+HOST_PATTERN = r"^[A-Za-z0-9]([A-Za-z0-9.-]{0,251}[A-Za-z0-9])?$"
+WORD_PATTERN = r"^[A-Za-z0-9_-]{1,32}$"
 
 app = FastAPI()
 cli = HDHomeRunCLI()
@@ -33,7 +39,7 @@ async def health():
     return {"status": "ok"}
 
 @app.get("/devices")
-async def list_devices(ip: Optional[str] = Query(None)):
+async def list_devices(ip: Optional[str] = Query(None, pattern=HOST_PATTERN)):
     try:
         devices = await cli.discover(ip=ip)
         return {"devices": devices}
@@ -42,7 +48,7 @@ async def list_devices(ip: Optional[str] = Query(None)):
         return JSONResponse(status_code=500, content={"error": str(e)})
 
 @app.get("/tuner/status")
-async def tuner_status(device: str = Query(...), tuner: int = Query(0)):
+async def tuner_status(device: str = Query(..., pattern=HOST_PATTERN), tuner: int = Query(0)):
     try:
         status = await cli.get_tuner_status(device, tuner)
         return status
@@ -50,7 +56,7 @@ async def tuner_status(device: str = Query(...), tuner: int = Query(0)):
         return JSONResponse(status_code=500, content={"error": str(e)})
 
 @app.post("/tuner/channel")
-async def set_channel(device: str = Query(...), tuner: int = Query(0), channel: str = Query(...)):
+async def set_channel(device: str = Query(..., pattern=HOST_PATTERN), tuner: int = Query(0), channel: str = Query(...)):
     try:
         out = await cli.set_channel(device, tuner, channel)
         return {"result": out}
@@ -58,17 +64,17 @@ async def set_channel(device: str = Query(...), tuner: int = Query(0), channel: 
         return JSONResponse(status_code=500, content={"error": str(e)})
 
 @app.get("/tuner/scan/start")
-async def start_scan(device: str = Query(...), tuner: int = Query(0)):
+async def start_scan(device: str = Query(..., pattern=HOST_PATTERN), tuner: int = Query(0)):
     out = await cli.start_channelscan(device, tuner)
     return {"result": out}
 
 @app.get("/tuner/scan/stop")
-async def stop_scan(device: str = Query(...), tuner: int = Query(0)):
+async def stop_scan(device: str = Query(..., pattern=HOST_PATTERN), tuner: int = Query(0)):
     out = await cli.stop_channelscan(device, tuner)
     return {"result": out}
 
 @app.get("/tuner/scan/status")
-async def scan_status(device: str = Query(...), tuner: int = Query(0)):
+async def scan_status(device: str = Query(..., pattern=HOST_PATTERN), tuner: int = Query(0)):
     try:
         out = await cli.get_channelscan(device, tuner)
         return {"status": out}
@@ -76,7 +82,11 @@ async def scan_status(device: str = Query(...), tuner: int = Query(0)):
         return JSONResponse(status_code=500, content={"error": str(e)})
 
 @app.get("/events/sse")
-async def events_sse(device: str, tuner: int = 0, interval: float = 1.0):
+async def events_sse(
+    device: str = Query(..., pattern=HOST_PATTERN),
+    tuner: int = 0,
+    interval: float = Query(1.0, ge=0.5, le=60),
+):
     async def event_generator():
         while True:
             try:
@@ -108,7 +118,10 @@ async def ws_tuner(websocket: WebSocket):
         while True:
             # Expect messages like {"device": "12345678", "tuner": 0}
             msg = await websocket.receive_json()
-            device = msg.get("device")
+            device = str(msg.get("device") or "")
+            if not re.fullmatch(HOST_PATTERN, device):
+                await websocket.send_json({"event": "error", "data": "invalid device"})
+                continue
             tuner = int(msg.get("tuner", 0))
             status = await cli.get_tuner_status(device, tuner)
             await websocket.send_json({"event": "tuner_status", "data": status})
@@ -132,7 +145,7 @@ app.add_middleware(
 
 
 @app.get("/sys/features")
-async def sys_features(device: str = Query(...)):
+async def sys_features(device: str = Query(..., pattern=HOST_PATTERN)):
     try:
         features = await cli.get_sys_features(device)
         return features
@@ -140,77 +153,77 @@ async def sys_features(device: str = Query(...)):
         return JSONResponse(status_code=500, content={"error": str(e)})
 
 @app.get("/sys/hwmodel")
-async def sys_hwmodel(device: str = Query(...)):
+async def sys_hwmodel(device: str = Query(..., pattern=HOST_PATTERN)):
     try:
         return {"hwmodel": await cli.get_sys_hwmodel(device)}
     except Exception as e:
         return JSONResponse(status_code=500, content={"error": str(e)})
 
 @app.get("/sys/model")
-async def sys_model(device: str = Query(...)):
+async def sys_model(device: str = Query(..., pattern=HOST_PATTERN)):
     try:
         return {"model": await cli.get_sys_model(device)}
     except Exception as e:
         return JSONResponse(status_code=500, content={"error": str(e)})
 
 @app.get("/sys/version")
-async def sys_version(device: str = Query(...)):
+async def sys_version(device: str = Query(..., pattern=HOST_PATTERN)):
     try:
         return {"version": await cli.get_sys_version(device)}
     except Exception as e:
         return JSONResponse(status_code=500, content={"error": str(e)})
 
 @app.get("/tuner/streaminfo")
-async def tuner_streaminfo(device: str = Query(...), tuner: int = Query(0)):
+async def tuner_streaminfo(device: str = Query(..., pattern=HOST_PATTERN), tuner: int = Query(0)):
     try:
         return await cli.get_tuner_streaminfo(device, tuner)
     except Exception as e:
         return JSONResponse(status_code=500, content={"error": str(e)})
 
 @app.get("/lineup/json")
-async def lineup_json(ip: str = Query(...)):
+async def lineup_json(ip: str = Query(..., pattern=HOST_PATTERN)):
     try:
         return await cli.get_lineup_json(ip)
     except Exception as e:
         return JSONResponse(status_code=500, content={"error": str(e)})
 
 @app.get("/discover/json")
-async def discover_json(ip: str = Query(...)):
+async def discover_json(ip: str = Query(..., pattern=HOST_PATTERN)):
     try:
         return await cli.get_discover_json(ip)
     except Exception as e:
         return JSONResponse(status_code=500, content={"error": str(e)})
 
 @app.get("/tuner/program")
-async def tuner_program(device: str = Query(...), tuner: int = Query(0)):
+async def tuner_program(device: str = Query(..., pattern=HOST_PATTERN), tuner: int = Query(0)):
     try:
         return {"program": await cli.get_tuner_program_current(device, tuner)}
     except Exception as e:
         return JSONResponse(status_code=500, content={"error": str(e)})
 
 @app.get("/lineup/network_id")
-async def lineup_network_id(device: str = Query(...)):
+async def lineup_network_id(device: str = Query(..., pattern=HOST_PATTERN)):
     try:
         return {"network_id": await cli.get_lineup_network_id(device)}
     except Exception as e:
         return JSONResponse(status_code=500, content={"error": str(e)})
 
 @app.get("/lineup/scan")
-async def lineup_scan(device: str = Query(...)):
+async def lineup_scan(device: str = Query(..., pattern=HOST_PATTERN)):
     try:
         return {"scan": await cli.get_lineup_scan(device)}
     except Exception as e:
         return JSONResponse(status_code=500, content={"error": str(e)})
 
 @app.get("/lineup/scan/parsed")
-async def lineup_scan_parsed(device: str = Query(...)):
+async def lineup_scan_parsed(device: str = Query(..., pattern=HOST_PATTERN)):
     try:
         return await cli.parse_lineup_scan(device)
     except Exception as e:
         return JSONResponse(status_code=500, content={"error": str(e)})
 
 @app.get("/lineup/scan/sse")
-async def lineup_scan_sse(ip: str = Query(...), source: Optional[str] = Query("Antenna"), interval: float = Query(2.0)):
+async def lineup_scan_sse(ip: str = Query(..., pattern=HOST_PATTERN), source: Optional[str] = Query("Antenna", pattern=WORD_PATTERN), interval: float = Query(2.0, ge=0.5, le=60)):
     async def event_generator():
         # Start the full lineup scan via device HTTP, then stream parsed progress until complete
         try:
@@ -244,42 +257,42 @@ async def lineup_scan_sse(ip: str = Query(...), source: Optional[str] = Query("A
     return EventSourceResponse(event_generator())
 
 @app.post("/lineup/scan/start")
-async def lineup_scan_start(ip: str = Query(...), source: Optional[str] = Query("Antenna")):
+async def lineup_scan_start(ip: str = Query(..., pattern=HOST_PATTERN), source: Optional[str] = Query("Antenna", pattern=WORD_PATTERN)):
     try:
         return await cli.start_lineup_scan_http(ip, source)
     except Exception as e:
         return JSONResponse(status_code=500, content={"error": str(e)})
 
 @app.post("/sys/restart/wait")
-async def sys_restart_wait(device: str = Query(...), target: Optional[str] = Query("self"), timeout: int = Query(60), interval: float = Query(2.0)):
+async def sys_restart_wait(device: str = Query(..., pattern=HOST_PATTERN), target: Optional[str] = Query("self", pattern=WORD_PATTERN), timeout: int = Query(60, ge=1, le=120), interval: float = Query(2.0, ge=0.5, le=10)):
     try:
         return await cli.restart_and_wait(device, target or "self", timeout=timeout, interval=interval)
     except Exception as e:
         return JSONResponse(status_code=500, content={"error": str(e)})
 
 @app.get("/sys/copyright")
-async def sys_copyright(device: str = Query(...)):
+async def sys_copyright(device: str = Query(..., pattern=HOST_PATTERN)):
     try:
         return {"copyright": await cli.get_sys_copyright(device)}
     except Exception as e:
         return JSONResponse(status_code=500, content={"error": str(e)})
 
 @app.get("/sys/debug")
-async def sys_debug(device: str = Query(...)):
+async def sys_debug(device: str = Query(..., pattern=HOST_PATTERN)):
     try:
         return {"debug": await cli.get_sys_debug(device)}
     except Exception as e:
         return JSONResponse(status_code=500, content={"error": str(e)})
 
 @app.get("/sys/dvbc_modulation")
-async def sys_dvbc_modulation(device: str = Query(...)):
+async def sys_dvbc_modulation(device: str = Query(..., pattern=HOST_PATTERN)):
     try:
         return {"dvbc_modulation": await cli.get_sys_dvbc_modulation(device)}
     except Exception as e:
         return JSONResponse(status_code=500, content={"error": str(e)})
 
 @app.post("/sys/restart")
-async def sys_restart_post(device: str = Query(...), target: Optional[str] = Query("self")):
+async def sys_restart_post(device: str = Query(..., pattern=HOST_PATTERN), target: Optional[str] = Query("self", pattern=WORD_PATTERN)):
     try:
         result = await cli.set_sys_restart(device, target)
         return {"result": result}
@@ -287,63 +300,63 @@ async def sys_restart_post(device: str = Query(...), target: Optional[str] = Que
         return JSONResponse(status_code=500, content={"error": str(e)})
 
 @app.get("/tuner/channel")
-async def tuner_channel(device: str = Query(...), tuner: int = Query(0)):
+async def tuner_channel(device: str = Query(..., pattern=HOST_PATTERN), tuner: int = Query(0)):
     try:
         return {"channel": await cli.get_tuner_channel(device, tuner)}
     except Exception as e:
         return JSONResponse(status_code=500, content={"error": str(e)})
 
 @app.get("/tuner/channelmap")
-async def tuner_channelmap(device: str = Query(...), tuner: int = Query(0)):
+async def tuner_channelmap(device: str = Query(..., pattern=HOST_PATTERN), tuner: int = Query(0)):
     try:
         return {"channelmap": await cli.get_tuner_channelmap(device, tuner)}
     except Exception as e:
         return JSONResponse(status_code=500, content={"error": str(e)})
 
 @app.get("/tuner/debug")
-async def tuner_debug(device: str = Query(...), tuner: int = Query(0)):
+async def tuner_debug(device: str = Query(..., pattern=HOST_PATTERN), tuner: int = Query(0)):
     try:
         return {"debug": await cli.get_tuner_debug(device, tuner)}
     except Exception as e:
         return JSONResponse(status_code=500, content={"error": str(e)})
 
 @app.get("/tuner/filter")
-async def tuner_filter(device: str = Query(...), tuner: int = Query(0)):
+async def tuner_filter(device: str = Query(..., pattern=HOST_PATTERN), tuner: int = Query(0)):
     try:
         return {"filter": await cli.get_tuner_filter(device, tuner)}
     except Exception as e:
         return JSONResponse(status_code=500, content={"error": str(e)})
 
 @app.get("/tuner/lockkey")
-async def tuner_lockkey(device: str = Query(...), tuner: int = Query(0)):
+async def tuner_lockkey(device: str = Query(..., pattern=HOST_PATTERN), tuner: int = Query(0)):
     try:
         return {"lockkey": await cli.get_tuner_lockkey(device, tuner)}
     except Exception as e:
         return JSONResponse(status_code=500, content={"error": str(e)})
 
 @app.get("/tuner/plpinfo")
-async def tuner_plpinfo(device: str = Query(...), tuner: int = Query(0)):
+async def tuner_plpinfo(device: str = Query(..., pattern=HOST_PATTERN), tuner: int = Query(0)):
     try:
         return {"plpinfo": await cli.get_tuner_plpinfo(device, tuner)}
     except Exception as e:
         return JSONResponse(status_code=500, content={"error": str(e)})
 
 @app.get("/tuner/target")
-async def tuner_target(device: str = Query(...), tuner: int = Query(0)):
+async def tuner_target(device: str = Query(..., pattern=HOST_PATTERN), tuner: int = Query(0)):
     try:
         return {"target": await cli.get_tuner_target(device, tuner)}
     except Exception as e:
         return JSONResponse(status_code=500, content={"error": str(e)})
 
 @app.get("/tuner/vchannel")
-async def tuner_vchannel(device: str = Query(...), tuner: int = Query(0), vchannel: Optional[str] = Query(None)):
+async def tuner_vchannel(device: str = Query(..., pattern=HOST_PATTERN), tuner: int = Query(0), vchannel: Optional[str] = Query(None)):
     try:
         return {"vchannel": await cli.get_tuner_vchannel(device, tuner, vchannel)}
     except Exception as e:
         return JSONResponse(status_code=500, content={"error": str(e)})
 
 @app.get("/tuner/program/by_vchannel")
-async def tuner_program_by_vchannel(device: str = Query(...), tuner: int = Query(0), vchannel: int = Query(...)):
+async def tuner_program_by_vchannel(device: str = Query(..., pattern=HOST_PATTERN), tuner: int = Query(0), vchannel: int = Query(...)):
     try:
         return await cli.get_program_by_vchannel(device, tuner, vchannel)
     except Exception as e:
