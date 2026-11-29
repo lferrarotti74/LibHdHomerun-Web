@@ -101,9 +101,9 @@ All origins, methods and headers are allowed (`allow_origins=["*"]`). Restrict t
 
 ## Web UI routes
 
-`web-ui` (port `WEB_PORT=3000`) serves the dashboard and a thin server-side proxy so the
-browser never needs the API key. The proxy adds the configured key and forwards the
-response unchanged; a missing required parameter returns `400`, an unreachable API `500 { error: "proxy error" }`.
+`web-ui` (port `WEB_PORT=3000`) serves the dashboard and a thin server-side proxy. The browser
+talks only to the web UI; the API key stays on the server (sent as `X-API-Key`). The proxy has no
+login of its own. It forwards the response unchanged; a missing required parameter returns `400`, an unreachable API `500 { error: "proxy error" }`.
 
 Pages: `/` (devices, or manual IP entry), `/device?ip=<ip>[&scan=1]` (tuners, maintenance).
 The footer on every page shows the deployed version (see [RELEASING.md](RELEASING.md)).
@@ -115,6 +115,9 @@ The footer on every page shows the deployed version (see [RELEASING.md](RELEASIN
 | `GET /api/sys/{model,hwmodel,version}?device=` | `/sys/...` |
 | `GET /api/tuner/{status,streaminfo,target,vchannel}?device=&tuner=` | `/tuner/...` |
 | `GET /api/tuner/program/by_vchannel?device=&tuner=&vchannel=` | `/tuner/program/by_vchannel` |
+| `GET /api/lineup/scan/parsed?device=` | `/lineup/scan/parsed` |
+| `POST /api/lineup/scan/start?ip=&source=` | `/lineup/scan/start` |
+| `GET /api/lineup/scan/sse?ip=&source=` (SSE) | `/lineup/scan/sse` |
 | `POST /device/restart` (form field `ip`) | `/sys/restart/wait`, then `/lineup/scan/start`, then redirects to `/device?ip=<ip>&scan=1` |
 
 The redirect origin is built from `X-Forwarded-Proto` + `Host`, or from `NEXT_REDIRECT_BASE` when set.

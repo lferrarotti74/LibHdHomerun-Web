@@ -14,10 +14,10 @@ and a stream proxy; that was a proposal and is not what was built. See
 
 ```
 Browser
-  |  HTTP (pages, /api/* proxy, /device/restart)        SSE / WebSocket / REST (direct)
-  v                                                       |
+  |  HTTP and SSE: pages, /api/* proxy, /device/restart
+  v
 +------------------------+   server-side REST (+API key)  v
-|   web-ui  (:3000)      | ----------------------> +------------------------+
+|   web-ui  (:3000)      | -----------------------> +------------------------+
 |   Next.js, App Router  |                          |  api-service (:8000)   |
 |   SSR pages + proxy    |                          |  FastAPI + uvicorn     |
 +------------------------+                          |  hdhomerun_config CLI  |
@@ -37,8 +37,8 @@ There is no separate library container: the compiled library and CLI live in the
 
 ## Data flows
 
-- **Page load (SSR):** browser → `web-ui` → (server-side, internal network) `api-service` → CLI/device HTTP → device. The base URL is `NEXT_PUBLIC_API_BASE` (default `http://hdhomerun-api:8000`).
-- **Live status and scans:** the browser connects to the API directly with SSE (`/events/sse`, `/lineup/scan/sse`), falling back to polling through the `web-ui` proxy. In the browser the API base resolves to `http://<browser-host>:8000` so it works when `NEXT_PUBLIC_API_BASE` is an internal DNS name.
+- **Page load (SSR):** browser → `web-ui` → (server-side, internal network) `api-service` → CLI/device HTTP → device. The server reads `API_BASE_URL` at runtime (set from `WEB_API_BASE`, default `http://hdhomerun-api:8000`).
+- **Live status and scans:** the page refreshes server-side; lineup scan progress reaches the browser through the `web-ui` proxy (`/api/lineup/scan/sse`, with polling as a fallback). The browser never calls the API directly.
 - **Restart + rescan:** `POST /device/restart` → `api-service` `/sys/restart/wait` (restart and wait until ready) → `/lineup/scan/start` → redirect to `/device?ip=<ip>&scan=1`.
 - **Device I/O:** the API shells out to `hdhomerun_config` for tuner/sys commands and calls the device's HTTP API (`discover.json`, `lineup.json`, lineup scan) for the rest. Discovery needs LAN reachability from the container; where Docker networking blocks it, the UI asks for the device IP.
 
@@ -47,7 +47,7 @@ Endpoint details: [API.md](API.md).
 ## Security model
 
 - Optional shared secret `API_SERVICE_KEY`: enforced by the API (`?api_key=` or `X-API-Key`), injected by the `web-ui` proxy. `/health` and `/readiness` are open.
-- CORS is open (`*`) and the key reaches the browser through `NEXT_PUBLIC_API_KEY` (it is a `NEXT_PUBLIC_` variable, inlined into the client bundle). Treat this as LAN-only protection, not as real authentication; do not expose the stack to the internet as is.
+- The key stays server-side. The web UI itself has no login and CORS on the API is open (`*`): use on a trusted LAN only (see [SECURITY.md](SECURITY.md)).
 - Containers run unprivileged (`no-new-privileges`, `cap_drop: ALL` on the API).
 
 ## Build, run and release

@@ -2,30 +2,16 @@ import Link from "next/link";
 import RestartButton from "./RestartButton";
 import AutoRefresh from "./AutoRefresh";
 import ScanProgress from "./ScanProgress";
-import { headers } from "next/headers";
+import { apiFetch } from "@/lib/api";
 
-const API_BASE = process.env.NEXT_PUBLIC_API_BASE || "http://hdhomerun-api:8000";
-
+// Called on the server only: talks to the API directly, never via the request's Host header.
 async function fetchJson(path: string, params: Record<string, string>) {
-  let url: URL;
-  if (path.startsWith("/api/")) {
-    const hdrs = await headers();
-    const host = hdrs.get("host") || "localhost:3000";
-    const protocol = hdrs.get("x-forwarded-proto") || "http";
-    url = new URL(`${protocol}://${host}${path}`);
-  } else {
-    url = new URL(`${API_BASE}${path}`);
+  try {
+    const res = await apiFetch(path, params);
+    return res.ok ? await res.json() : null;
+  } catch {
+    return null;
   }
-  Object.entries(params).forEach(([k, v]) => {
-    url.searchParams.set(k, v);
-  });
-  const key = process.env.NEXT_PUBLIC_API_KEY || "";
-  if (key) {
-    url.searchParams.set("api_key", key);
-  }
-  const res = await fetch(url.toString(), { cache: "no-store" });
-  if (!res.ok) return null;
-  return res.json();
 }
 
 function pctClass(val: number | string, active: boolean): string {
@@ -72,9 +58,9 @@ export default async function DevicePage({ searchParams }: { searchParams: Promi
   const [hwmodelRes, modelRes, versionRes] = scanFlag
     ? [null, null, null]
     : await Promise.all([
-        fetchJson("/api/sys/hwmodel", { device: ip }),
-        fetchJson("/api/sys/model", { device: ip }),
-        fetchJson("/api/sys/version", { device: ip }),
+        fetchJson("/sys/hwmodel", { device: ip }),
+        fetchJson("/sys/model", { device: ip }),
+        fetchJson("/sys/version", { device: ip }),
       ]);
 
   const hwmodel = (hwmodelRes as any)?.hwmodel || (scanFlag ? "-" : "unknown");
@@ -82,7 +68,7 @@ export default async function DevicePage({ searchParams }: { searchParams: Promi
   const version = (versionRes as any)?.version || (scanFlag ? "-" : "unknown");
 
   // Discover: get TunerCount to drive dynamic tuner list (fallback: 2)
-  const discoverRes = await fetchJson("/api/discover/json", { ip });
+  const discoverRes = await fetchJson("/discover/json", { ip });
   const tunerCountRaw = (discoverRes as any)?.data?.TunerCount ?? 2;
   const tunerCount = Math.max(1, parseInt(String(tunerCountRaw), 10) || 2);
   const discoverLink = `/api/discover/json?ip=${encodeURIComponent(ip)}`;
@@ -93,22 +79,22 @@ export default async function DevicePage({ searchParams }: { searchParams: Promi
   const tunerStatuses = scanFlag
     ? tunerIndexes.map(() => null)
     : await Promise.all(
-        tunerIndexes.map((t) => fetchJson("/api/tuner/status", { device: ip!, tuner: String(t) }))
+        tunerIndexes.map((t) => fetchJson("/tuner/status", { device: ip!, tuner: String(t) }))
       );
   const tunerTargets = scanFlag
     ? tunerIndexes.map(() => null)
     : await Promise.all(
-        tunerIndexes.map((t) => fetchJson("/api/tuner/target", { device: ip!, tuner: String(t) }))
+        tunerIndexes.map((t) => fetchJson("/tuner/target", { device: ip!, tuner: String(t) }))
       );
   const tunerVchannels = scanFlag
     ? tunerIndexes.map(() => null)
     : await Promise.all(
-        tunerIndexes.map((t) => fetchJson("/api/tuner/vchannel", { device: ip!, tuner: String(t) }))
+        tunerIndexes.map((t) => fetchJson("/tuner/vchannel", { device: ip!, tuner: String(t) }))
       );
   const tunerStreaminfo = scanFlag
     ? tunerIndexes.map(() => null)
     : await Promise.all(
-        tunerIndexes.map((t) => fetchJson("/api/tuner/streaminfo", { device: ip!, tuner: String(t) }))
+        tunerIndexes.map((t) => fetchJson("/tuner/streaminfo", { device: ip!, tuner: String(t) }))
       );
   const resolvedPrograms = scanFlag
     ? await Promise.all(tunerIndexes.map(() => Promise.resolve(null)))
@@ -119,7 +105,7 @@ export default async function DevicePage({ searchParams }: { searchParams: Promi
           const vchStr = typeof vchRaw === "string" ? vchRaw : (vchRaw != null ? String(vchRaw) : "");
           const isNumericVch = /^\d+$/.test(vchStr);
           if (!isNumericVch) return Promise.resolve(null);
-          return fetchJson("/api/tuner/program/by_vchannel", { device: ip!, tuner: String(t), vchannel: vchStr });
+          return fetchJson("/tuner/program/by_vchannel", { device: ip!, tuner: String(t), vchannel: vchStr });
         })
       );
 

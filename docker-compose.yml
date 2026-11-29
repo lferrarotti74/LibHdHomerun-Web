@@ -30,13 +30,10 @@ services:
     build:
       context: ./web-ui
       dockerfile: Dockerfile
-      args:
-        NEXT_PUBLIC_API_BASE: ${WEB_API_BASE:-http://hdhomerun-api:8000}
-        NEXT_PUBLIC_API_KEY: ${API_SERVICE_KEY:-}
     container_name: hdhomerun-web
     environment:
-      NEXT_PUBLIC_API_BASE: ${WEB_API_BASE:-http://hdhomerun-api:8000}
-      NEXT_PUBLIC_API_KEY: ${API_SERVICE_KEY:-}
+      API_BASE_URL: ${WEB_API_BASE:-http://hdhomerun-api:8000}
+      API_SERVICE_KEY: ${API_SERVICE_KEY:-}
       NEXT_REDIRECT_BASE: ${NEXT_REDIRECT_BASE:-}
     ports:
       - "${WEB_PORT:-3000}:3000"

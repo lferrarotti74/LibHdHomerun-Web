@@ -24,7 +24,7 @@ Thanks for your interest in contributing! This project exposes HDHomeRun device 
 - Edit code locally only; the deploy host receives changes through git (see [RELEASING.md](RELEASING.md)).
 - Check `make logs-api` / `make logs-web` for errors.
 - For a quick UI check without Docker: `cd web-ui && npm run build` (type-checks and builds).
-- Client-side SSE/polling resolve API base to `http://<browser-host>:8000` when `NEXT_PUBLIC_API_BASE` points to internal DNS; this avoids cross-network reachability issues.
+- Client components must call the web UI's `/api/*` routes only; server code uses `src/lib/api.ts`. Never use a `NEXT_PUBLIC_` variable for secrets.
 
 ## Building Images Locally
 

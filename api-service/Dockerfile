@@ -6,13 +6,18 @@ FROM ${BASE_REF}
 ARG VCS_REF=local
 ARG BUILD_DATE=unknown
 ARG VERSION=dev
-ARG REPO_URL=https://example.com/your-repo
+ARG REPO_URL=https://github.com/lferrarotti74/LibHdHomerun-Web
 ARG BASE_DIGEST=unset
 
 # OCI image labels for provenance
 LABEL org.opencontainers.image.title="HDHomeRun API Service" \
       org.opencontainers.image.description="FastAPI wrapper for libhdhomerun." \
       org.opencontainers.image.source="${REPO_URL}" \
+      org.opencontainers.image.url="${REPO_URL}" \
+      org.opencontainers.image.documentation="${REPO_URL}/blob/main/README.md" \
+      org.opencontainers.image.authors="lferrarotti74" \
+      org.opencontainers.image.vendor="lferrarotti74" \
+      org.opencontainers.image.licenses="MIT AND LGPL-2.1-or-later" \
       org.opencontainers.image.version="${VERSION}" \
       org.opencontainers.image.revision="${VCS_REF}" \
       org.opencontainers.image.created="${BUILD_DATE}" \
@@ -34,6 +39,10 @@ RUN /opt/venv/bin/pip install --no-cache-dir -r /app/requirements.txt
 
 COPY api-service/libhdhomerun_api.py /app/libhdhomerun_api.py
 COPY api-service/main.py /app/main.py
+
+# Licence notices for this project and the bundled libhdhomerun binaries
+COPY LICENSE THIRD_PARTY_NOTICES.md /usr/share/doc/libhdhomerun-web/
+COPY licenses/LGPL-2.1.txt /usr/share/doc/libhdhomerun-web/
 
 RUN chown -R 1001:1001 /app
 

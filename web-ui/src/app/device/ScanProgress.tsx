@@ -3,22 +3,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 
-// Use browser-accessible base for client-side calls (SSE/polling)
-const API_BASE = (() => {
-  const env = process.env.NEXT_PUBLIC_API_BASE;
-  if (typeof window !== "undefined" && window.location) {
-    const external = `${window.location.protocol}//${window.location.hostname}:8000`;
-    if (!env) return external;
-    try {
-      const u = new URL(env);
-      if (u.hostname === "hdhomerun-api" || u.hostname === "localhost") return external;
-    } catch {}
-    return env;
-  }
-  return env || "http://localhost:8000";
-})();
-const API_KEY = process.env.NEXT_PUBLIC_API_KEY || "";
-
 interface ParsedScan {
   raw?: string;
   state?: string | null;
@@ -36,12 +20,8 @@ export default function ScanProgress({ ip, source = "Antenna", autoRedirect = tr
   const startAttemptedRef = useRef<boolean>(false);
 
   const url = useMemo(() => {
-    const u = new URL(`${API_BASE}/lineup/scan/sse`);
-    u.searchParams.set("ip", ip);
-    u.searchParams.set("source", source || "Antenna");
-    u.searchParams.set("interval", "2.0");
-    if (API_KEY) u.searchParams.set("api_key", API_KEY);
-    return u.toString();
+    const query = new URLSearchParams({ ip, source: source || "Antenna" });
+    return `/api/lineup/scan/sse?${query}`;
   }, [ip, source]);
 
   // Try to auto-start scan once when active
@@ -51,11 +31,8 @@ export default function ScanProgress({ ip, source = "Antenna", autoRedirect = tr
     startAttemptedRef.current = true;
     (async () => {
       try {
-        const u = new URL(`${API_BASE}/lineup/scan/start`);
-        u.searchParams.set("ip", ip);
-        u.searchParams.set("source", source || "Antenna");
-        if (API_KEY) u.searchParams.set("api_key", API_KEY);
-        await fetch(u.toString(), { method: "POST" });
+        const query = new URLSearchParams({ ip, source: source || "Antenna" });
+        await fetch(`/api/lineup/scan/start?${query}`, { method: "POST" });
       } catch {}
     })();
   }, [active, ip, source]);
@@ -128,10 +105,8 @@ export default function ScanProgress({ ip, source = "Antenna", autoRedirect = tr
     let cancelled = false;
     const poll = async () => {
       try {
-        const u = new URL(`${API_BASE}/lineup/scan/parsed`);
-        u.searchParams.set("device", ip);
-        if (API_KEY) u.searchParams.set("api_key", API_KEY);
-        const res = await fetch(u.toString());
+        const query = new URLSearchParams({ device: ip });
+        const res = await fetch(`/api/lineup/scan/parsed?${query}`);
         if (!res.ok) return;
         const data = await res.json();
         if (!cancelled) setParsed(data || {});

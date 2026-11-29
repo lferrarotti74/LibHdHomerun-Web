@@ -57,5 +57,10 @@ Thumbs.db
 # Ignore optional local overrides
 docker-compose.override.yml
 
+# Keys, certificates and backup archives
+*.pem
+*.key
+*.tgz
+
 # Build artifacts
 **/build/

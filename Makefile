@@ -99,13 +99,11 @@ build-api: guard-tag
 		-t $(IMAGE_API):latest -t $(IMAGE_API):$(TAG) $(META_ARGS) \
 		-f api-service/Dockerfile .
 
-# Build Web UI image (plain docker build) and inject API base for client bundle
+# Build Web UI image (plain docker build); API settings are read at runtime
 build-web: guard-tag
 	@echo "[build-web] Building $(IMAGE_WEB):latest and $(IMAGE_WEB):$(TAG) $(NO_CACHE_FLAG) $(PULL_FLAG)"
 	docker build $(NO_CACHE_FLAG) $(PULL_FLAG) \
 		-t $(IMAGE_WEB):latest -t $(IMAGE_WEB):$(TAG) $(META_ARGS) \
-		--build-arg NEXT_PUBLIC_API_BASE=$(WEB_API_BASE) \
-		--build-arg NEXT_PUBLIC_API_KEY=$(API_SERVICE_KEY) \
 		-f web-ui/Dockerfile web-ui
 
 # Build both images
@@ -148,10 +146,10 @@ health:
 	@echo "[health] Checking API health on localhost:$(API_PORT)"
 	@curl -fsS http://127.0.0.1:$(API_PORT)/health || true
 
-# Show env inside web-ui container (useful to verify NEXT_PUBLIC_API_BASE)
+# Show env inside web-ui container (useful to verify API_BASE_URL)
 env:
-	@echo "[env] Reading NEXT_PUBLIC_API_BASE from web-ui container"
-	@docker exec hdhomerun-web /bin/sh -lc 'echo NEXT_PUBLIC_API_BASE=$$NEXT_PUBLIC_API_BASE'
+	@echo "[env] Reading API_BASE_URL from web-ui container"
+	@docker exec hdhomerun-web /bin/sh -lc 'echo API_BASE_URL=$$API_BASE_URL'
 
 # Prune builder cache
 prune-cache:

@@ -11,7 +11,7 @@ Version comes only from the `VERSION` file (not overridable via `.env` or CLI). 
 - `TAG`: Image version tag, read from the `VERSION` file. Builds refuse to overwrite an existing version tag unless `FORCE=1`.
 - `API_PORT`: Local API port (default: `8000`)
 - `WEB_PORT`: Local Web port (default: `3000`)
-- `WEB_API_BASE`: API base URL injected into the Web UI at build time (default: `http://hdhomerun-api:8000`)
+- `WEB_API_BASE`: API URL the web UI server uses at runtime, passed as `API_BASE_URL` (default: `http://hdhomerun-api:8000`)
 - `NEXT_REDIRECT_BASE`: Optional origin to force redirects (e.g., `http://host:3000`), read by the web-ui container
 - `NO_CACHE`: If set (default: `1`), adds `--no-cache` to builds
 - `PULL`: If set (default: `1`), adds `--pull` to builds
@@ -30,7 +30,7 @@ Version comes only from the `VERSION` file (not overridable via `.env` or CLI). 
 - `make build-web`
   - Builds the Web UI image using `web-ui/Dockerfile`.
   - Tags: `latest` and `$(TAG)`.
-  - Injects `NEXT_PUBLIC_API_BASE=$(WEB_API_BASE)` so the client bundle points to the API.
+  - No API settings or secrets are baked into the image.
   - Respects `NO_CACHE` and `PULL`.
 
 - `make build-all`
@@ -67,7 +67,7 @@ Version comes only from the `VERSION` file (not overridable via `.env` or CLI). 
   - Calls the API health endpoint at `http://127.0.0.1:$(API_PORT)/health`.
 
 - `make env`
-  - Prints `NEXT_PUBLIC_API_BASE` from inside the Web UI container for verification.
+  - Prints `API_BASE_URL` from inside the Web UI container for verification.
 
 ## Cleanup
 
@@ -92,12 +92,11 @@ Version comes only from the `VERSION` file (not overridable via `.env` or CLI). 
   - `make restart-local`
 
 - Change API base for local dev:
-  - `WEB_API_BASE=http://localhost:8000 make build-web`
   - `WEB_API_BASE=http://localhost:8000 make up-local`
 
 ## Notes
 
-- The Web UI uses `NEXT_PUBLIC_API_BASE` at build time and runtime. Keep it consistent.
+- The Web UI reads `API_BASE_URL` and `API_SERVICE_KEY` at runtime only; changing them needs a restart, not a rebuild.
 - `docker-compose.local.yml` expects a healthy API before starting the Web UI.
 - Tags `latest` and `$(TAG)` help you track versions. Never edit `TAG` directly: change the version with `make bump`.
 - `.env` must not set `TAG` (it is ignored, with a warning). See [RELEASING.md](RELEASING.md) for the full release/deploy workflow.
