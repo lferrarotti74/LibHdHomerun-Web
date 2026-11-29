@@ -32,6 +32,16 @@ updates:
       time: "04:00"
     target-branch: "dev"
     open-pull-requests-limit: 5
+    groups:
+      # these only work when upgraded together
+      react:
+        patterns: ["react", "react-dom", "@types/react", "@types/react-dom"]
+      next:
+        patterns: ["next", "eslint-config-next"]
+    ignore:
+      # the lint tooling does not support TypeScript 7 yet
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: "pip"
     directory: "/api-service"
