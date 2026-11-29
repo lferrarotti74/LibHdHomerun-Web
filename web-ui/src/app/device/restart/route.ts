@@ -1,8 +1,24 @@
 import { NextResponse } from "next/server";
 import { apiFetch } from "@/lib/api";
 import { crossOriginResponse, isSameOrigin } from "@/lib/same-origin";
+import { startScanOnce } from "@/lib/scan";
 
 const REDIRECT_BASE = process.env.NEXT_REDIRECT_BASE || "";
+
+// The only place that starts a lineup scan from the dashboard
+function scanAfterRestart(ip: string): Promise<boolean> {
+  return startScanOnce({
+    start: async () => {
+      const res = await apiFetch("/lineup/scan/start", { ip, source: "Antenna" }, { method: "POST" });
+      return res.ok && !!(await res.json())?.ok;
+    },
+    state: async () => {
+      const res = await apiFetch("/lineup/scan/parsed", { device: ip });
+      return res.ok ? ((await res.json())?.state ?? null) : null;
+    },
+    sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+  });
+}
 
 export async function POST(request: Request) {
   if (!isSameOrigin(request)) return crossOriginResponse();
@@ -14,18 +30,12 @@ export async function POST(request: Request) {
   try {
     const res = await apiFetch("/sys/restart/wait", { device: ip, target: "self", timeout: "40", interval: "2" }, { method: "POST" });
     const data = await res.json();
-    // If device is ready, trigger lineup scan start via device HTTP API
-    if (res.ok && data?.ready) {
-      try {
-        await apiFetch("/lineup/scan/start", { ip, source: "Antenna" }, { method: "POST" });
-      } catch {
-        // Ignore scan start errors; user can still navigate
-      }
-    }
+    // Once the device is back, start the lineup scan
+    const scanning = res.ok && !!data?.ready && (await scanAfterRestart(ip));
     const proto = request.headers.get("x-forwarded-proto") || "http";
     const host = request.headers.get("host") || "localhost:3000";
     const base = REDIRECT_BASE || `${proto}://${host}`;
-    const redirectTarget = new URL(`/device?ip=${encodeURIComponent(ip)}&scan=1`, base);
+    const redirectTarget = new URL(`/device?ip=${encodeURIComponent(ip)}&scan=${scanning ? "1" : "failed"}`, base);
     return NextResponse.redirect(redirectTarget);
   } catch (e) {
     return NextResponse.json({ error: String(e) }, { status: 500 });

@@ -75,13 +75,12 @@ key. If `API_SERVICE_KEY` is empty, authentication is disabled.
 ## Streaming
 
 ### SSE: lineup scan
-`GET /lineup/scan/sse?ip=<ip>&source=<Antenna|...>&interval=<float>` (default `interval=2.0`)
-starts a lineup scan through the device HTTP API and streams:
+`GET /lineup/scan/sse?ip=<ip>&interval=<float>` (default `interval=2.0`)
+reports the progress of a lineup scan. It never starts one: call `POST /lineup/scan/start` first. It streams:
 
-- `started` → `{ ok, url, source, ... }`
 - `progress` → `{ raw, state, progress, progress_percent, found }`
-- `complete` → same shape, sent once when `state == "complete"`; the stream then ends
-- `error` → `{ error }` (the stream stays open and retries after `interval`; a failed start ends it)
+- `complete` → same shape, sent once when `state` is `complete` or `failed` (no scan running); the stream then ends
+- `error` → `{ error }` (the stream stays open and retries after `interval`)
 
 ### SSE: tuner status
 `GET /events/sse?device=<d>&tuner=<n>&interval=<float>` (default `interval=1.0`)
@@ -122,11 +121,11 @@ The footer on every page shows the deployed version (see [RELEASING.md](RELEASIN
 | `GET /api/tuner/program/by_vchannel?device=&tuner=&vchannel=` | `/tuner/program/by_vchannel` |
 | `GET /api/lineup/scan/parsed?device=` | `/lineup/scan/parsed` |
 | `POST /api/lineup/scan/start?ip=&source=` | `/lineup/scan/start` |
-| `GET /api/lineup/scan/sse?ip=&source=` (SSE) | `/lineup/scan/sse` |
+| `GET /api/lineup/scan/sse?ip=` (SSE) | `/lineup/scan/sse` |
 
 `POST /api/lineup/scan/start` and `POST /device/restart` refuse (`403`) requests whose
 `Origin` is another site. Behind a reverse proxy that changes the host name, set
 `NEXT_REDIRECT_BASE` to the public address. Requests without `Origin` (e.g. `curl`) are accepted.
-| `POST /device/restart` (form field `ip`) | `/sys/restart/wait`, then `/lineup/scan/start`, then redirects to `/device?ip=<ip>&scan=1` |
+| `POST /device/restart` (form field `ip`) | `/sys/restart/wait`, then `/lineup/scan/start` until the scan is seen running (up to 3 attempts), then redirects to `/device?ip=<ip>&scan=1`, or `&scan=failed` |
 
 The redirect origin is built from `X-Forwarded-Proto` + `Host`, or from `NEXT_REDIRECT_BASE` when set.

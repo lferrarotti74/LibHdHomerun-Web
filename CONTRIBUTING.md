@@ -75,9 +75,11 @@ Images are published by `.github/workflows/publish.yml` (see [RELEASING.md](RELE
 - Release/deploy steps and rollback: see [RELEASING.md](RELEASING.md).
 - Keep `latest` for stable releases; use pre-release tags for testing (e.g., `-rc`).
 
-## Tests (optional)
+## Tests
 
-- If you add tests, document how to run them (e.g., `pytest` for API, `vitest` for UI).
+- Web: `npm test` in `web-ui/` (Node's built-in runner, files in `web-ui/test/`).
+- API: `pip install -r requirements-dev.txt && python -m pytest` in `api-service/`.
+- CI runs both. Device access is faked: tests never touch a tuner.
 
 ## Pull Requests
 

@@ -61,13 +61,13 @@ A modular development stack that exposes SiliconDust HDHomeRun device controls o
   - `POST /lineup/scan/start?ip=&source=` — start full lineup scan via device HTTP
 - SSE
   - `GET /events/sse?device=&tuner=&interval=` — periodic tuner status
-  - `GET /lineup/scan/sse?ip=&source=&interval=` — start lineup scan, stream progress until complete
+  - `GET /lineup/scan/sse?ip=&interval=` — stream lineup scan progress (does not start a scan)
 - WebSocket
   - `WS /ws/tuner` — send `{"device":"<id|ip>","tuner":0}`; receive status updates
 
 ## Web UI Behavior
 - Device page reads `ip` and `scan=1` to display Maintenance.
-- Lineup scan starts once and streams via SSE; robust polling fallback (`/lineup/scan/parsed`) keeps progress visible even if SSE is unavailable.
+- Only the restart action starts a lineup scan; opening `scan=1` just shows progress. It streams via SSE; robust polling fallback (`/lineup/scan/parsed`) keeps progress visible even if SSE is unavailable.
 - During scans, tuner live updates are paused and a banner is shown; they resume automatically after completion.
 - The browser talks only to the web UI, which proxies REST and SSE calls to the API (`API_BASE_URL`) and adds the API key server-side.
 

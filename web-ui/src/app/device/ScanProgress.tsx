@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { scanOutcome, type ScanOutcome } from "@/lib/scan";
 
 interface ParsedScan {
   raw?: string;
@@ -11,93 +12,60 @@ interface ParsedScan {
   found?: number | null;
 }
 
-export default function ScanProgress({ ip, source = "Antenna", autoRedirect = true, active = false }: Readonly<{ ip: string; source?: string; autoRedirect?: boolean; active?: boolean }>) {
+function ScanMessage({ outcome, parsed }: Readonly<{ outcome: ScanOutcome; parsed: ParsedScan }>) {
+  if (outcome === "done") return <div className="mt-2 text-green-600">Scan complete. Redirecting…</div>;
+  if (outcome === "failed") return <div className="mt-2 text-red-600">Scan failed.</div>;
+  if (outcome === "idle") {
+    return <div className="mt-2 opacity-70">No scan is running. Last result: {parsed.state}, {parsed.found ?? "-"} channels.</div>;
+  }
+  if (outcome === "waiting") return <div className="mt-2 opacity-70">Waiting for scan status…</div>;
+  return null;
+}
+
+// Shows the progress of a lineup scan. It never starts one: the restart action does that.
+export default function ScanProgress({ ip, autoRedirect = true, active = false }: Readonly<{ ip: string; autoRedirect?: boolean; active?: boolean }>) {
   const router = useRouter();
-  const [started, setStarted] = useState<boolean>(false);
   const [parsed, setParsed] = useState<ParsedScan>({});
+  const [outcome, setOutcome] = useState<ScanOutcome>("waiting");
   const [error, setError] = useState<string | null>(null);
-  const esRef = useRef<EventSource | null>(null);
-  const startAttemptedRef = useRef<boolean>(false);
+  const sawRunningRef = useRef<boolean>(false);
 
-  const url = useMemo(() => {
-    const query = new URLSearchParams({ ip, source: source || "Antenna" });
-    return `/api/lineup/scan/sse?${query}`;
-  }, [ip, source]);
-
-  // Try to auto-start scan once when active
-  useEffect(() => {
-    if (!active) return;
-    if (startAttemptedRef.current) return;
-    startAttemptedRef.current = true;
-    void (async () => {
-      try {
-        const query = new URLSearchParams({ ip, source: source || "Antenna" });
-        await fetch(`/api/lineup/scan/start?${query}`, { method: "POST" });
-      } catch {}
-    })();
-  }, [active, ip, source]);
+  const apply = useCallback((data: ParsedScan) => {
+    if (data.state === "running") sawRunningRef.current = true;
+    const next = scanOutcome(data.state, sawRunningRef.current);
+    setParsed(data);
+    setOutcome(next);
+    setError(null);
+    if (next === "done" && autoRedirect) router.push("/");
+  }, [router, autoRedirect]);
 
   // SSE subscription for live progress (may fail in some browsers/proxies)
   useEffect(() => {
     if (!active) return; // gate until restart route sets scan=1
-    const es = new EventSource(url);
-    esRef.current = es;
-
-    const onStarted = () => {
-      setStarted(true);
-      setError(null);
-    };
+    const es = new EventSource(`/api/lineup/scan/sse?${new URLSearchParams({ ip })}`);
     const onProgress = (ev: MessageEvent) => {
       try {
-        const data = JSON.parse(ev.data || "{}") as ParsedScan;
-        setParsed(data || {});
-        setStarted(true);
-        setError(null);
+        apply(JSON.parse(ev.data || "{}") as ParsedScan);
       } catch {
-        // keep raw for debugging
+        // ignore a malformed event: polling follows
       }
     };
+    // the stream has ended: close it, or the browser reconnects forever
     const onComplete = (ev: MessageEvent) => {
-      try {
-        const data = JSON.parse(ev.data || "{}") as ParsedScan;
-        setParsed(data || {});
-      } catch {}
-      if (autoRedirect) {
-        router.push("/");
-      }
+      onProgress(ev);
+      es.close();
     };
-    const onErrorEvent = (ev: MessageEvent) => {
-      try {
-        const data = JSON.parse(ev.data || "{}") as { error?: string };
-        setError(data?.error ? `SSE error: ${data.error}` : "SSE connection error");
-      } catch {
-        setError("SSE connection error");
-      }
-    };
-    const onError = () => {
-      // Keep SSE alive; do not spam the UI if it reconnects
-      setError("SSE connection error");
-    };
-
-    es.addEventListener("started", onStarted as EventListener);
-    es.addEventListener("progress", onProgress as EventListener);
-    es.addEventListener("complete", onComplete as EventListener);
-    es.addEventListener("error", onErrorEvent as EventListener);
-    es.onerror = onError;
-    es.onopen = () => {
-      setError(null);
-    };
+    es.addEventListener("progress", onProgress);
+    es.addEventListener("complete", onComplete);
+    es.onerror = () => setError("SSE connection error");
+    es.onopen = () => setError(null);
 
     return () => {
-      es.removeEventListener("started", onStarted as EventListener);
-      es.removeEventListener("progress", onProgress as EventListener);
-      es.removeEventListener("complete", onComplete as EventListener);
-      es.removeEventListener("error", onErrorEvent as EventListener);
-      es.onerror = null;
+      es.removeEventListener("progress", onProgress);
+      es.removeEventListener("complete", onComplete);
       es.close();
-      esRef.current = null;
     };
-  }, [url, router, autoRedirect, active]);
+  }, [ip, active, apply]);
 
   // Always poll as a safety net while active
   useEffect(() => {
@@ -108,14 +76,11 @@ export default function ScanProgress({ ip, source = "Antenna", autoRedirect = tr
         const query = new URLSearchParams({ device: ip });
         const res = await fetch(`/api/lineup/scan/parsed?${query}`);
         if (!res.ok) return;
-        const data = await res.json();
-        if (!cancelled) setParsed(data || {});
-        if (data?.state) setStarted(true);
-        if (data?.state) setError(null);
-        if (data?.state === "complete" && autoRedirect) {
-          router.push("/");
-        }
-      } catch {}
+        const data = (await res.json()) as ParsedScan;
+        if (!cancelled) apply(data || {});
+      } catch {
+        // try again on the next tick
+      }
     };
     const id = setInterval(() => void poll(), 2000);
     void poll();
@@ -123,10 +88,9 @@ export default function ScanProgress({ ip, source = "Antenna", autoRedirect = tr
       cancelled = true;
       clearInterval(id);
     };
-  }, [ip, active, router, autoRedirect]);
+  }, [ip, active, apply]);
 
   const percent = Math.max(0, Math.min(100, parsed.progress_percent ?? 0));
-  const running = (parsed.state === "running") || (!parsed.state && started);
 
   if (!active) {
     return null;
@@ -135,10 +99,7 @@ export default function ScanProgress({ ip, source = "Antenna", autoRedirect = tr
   return (
     <div className="mt-3 text-sm">
       <div className="font-medium">Lineup Scan Progress</div>
-      {!running && !parsed.state && !error && (
-        <div className="opacity-70">Waiting to start…</div>
-      )}
-      {error && (
+      {error && outcome !== "done" && (
         <div className="text-red-600">{error}</div>
       )}
       {parsed.state && (
@@ -147,9 +108,7 @@ export default function ScanProgress({ ip, source = "Antenna", autoRedirect = tr
       <div className="mt-2 h-2 bg-gray-200 rounded">
         <div className="h-2 bg-foreground rounded" style={{ width: `${percent}%`, transition: "width 300ms ease" }} />
       </div>
-      {parsed.state === "complete" && (
-        <div className="mt-2 text-green-600">Scan complete. Redirecting…</div>
-      )}
+      <ScanMessage outcome={outcome} parsed={parsed} />
     </div>
   );
 }

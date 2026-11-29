@@ -297,7 +297,7 @@ class HDHomeRunCLI:
         src = source or "Antenna"
         url = f"http://{ip}/lineup.post?scan=start&source={src}"
         proc = await asyncio.create_subprocess_exec(
-            "curl", "-sS", "-X", "POST", url,
+            "curl", "-sS", "--fail", "--max-time", "10", "-X", "POST", url,
             stdout=asyncio.subprocess.PIPE,
             stderr=asyncio.subprocess.PIPE,
         )
