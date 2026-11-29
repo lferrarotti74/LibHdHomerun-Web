@@ -223,36 +223,19 @@ async def lineup_scan_parsed(device: str = Query(..., pattern=HOST_PATTERN)):
         return JSONResponse(status_code=500, content={"error": str(e)})
 
 @app.get("/lineup/scan/sse")
-async def lineup_scan_sse(ip: str = Query(..., pattern=HOST_PATTERN), source: Optional[str] = Query("Antenna", pattern=WORD_PATTERN), interval: float = Query(2.0, ge=0.5, le=60)):
+async def lineup_scan_sse(ip: str = Query(..., pattern=HOST_PATTERN), interval: float = Query(2.0, ge=0.5, le=60)):
+    # Reports progress only. A GET must not change the device: use POST /lineup/scan/start.
     async def event_generator():
-        # Start the full lineup scan via device HTTP, then stream parsed progress until complete
-        try:
-            start_result = await cli.start_lineup_scan_http(ip, source)
-            yield {
-                "event": "started",
-                "data": json.dumps(start_result),
-            }
-        except Exception as e:
-            yield {"event": "error", "data": json.dumps({"error": str(e)})}
-            return
         while True:
             try:
                 parsed = await cli.parse_lineup_scan(ip)
-                yield {
-                    "event": "progress",
-                    "data": json.dumps(parsed),
-                }
-                if parsed.get("state") == "complete":
-                    yield {
-                        "event": "complete",
-                        "data": json.dumps(parsed),
-                    }
+                yield {"event": "progress", "data": json.dumps(parsed)}
+                if parsed.get("state") in ("complete", "failed"):
+                    yield {"event": "complete", "data": json.dumps(parsed)}
                     break
             except Exception as e:
-                # Emit error but keep stream alive; device may report transient states during scan
+                # Keep the stream alive: the device may report transient states during a scan
                 yield {"event": "error", "data": json.dumps({"error": str(e)})}
-                await asyncio.sleep(interval)
-                continue
             await asyncio.sleep(interval)
     return EventSourceResponse(event_generator())
 

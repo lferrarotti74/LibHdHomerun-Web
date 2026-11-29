@@ -61,6 +61,7 @@ jobs:
           cache-dependency-path: web-ui/package-lock.json
       - run: npm ci
       - run: npm run lint
+      - run: npm test
       - run: npm run build
       # after the build, which generates next-env.d.ts and the route types
       - run: npx --no-install tsc --noEmit
@@ -75,9 +76,11 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.14" # same as the container image
-      - run: pip install -r api-service/requirements.txt
+      - run: pip install -r api-service/requirements-dev.txt
       - run: python -m compileall -q api-service
       - run: python -c "import main"
+        working-directory: api-service
+      - run: python -m pytest -q
         working-directory: api-service
 
   containers:

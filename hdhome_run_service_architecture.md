@@ -39,7 +39,7 @@ There is no separate library container: the compiled library and CLI live in the
 
 - **Page load (SSR):** browser → `web-ui` → (server-side, internal network) `api-service` → CLI/device HTTP → device. The server reads `API_BASE_URL` at runtime (set from `WEB_API_BASE`, default `http://hdhomerun-api:8000`).
 - **Live status and scans:** the page refreshes server-side; lineup scan progress reaches the browser through the `web-ui` proxy (`/api/lineup/scan/sse`, with polling as a fallback). The browser never calls the API directly.
-- **Restart + rescan:** `POST /device/restart` → `api-service` `/sys/restart/wait` (restart and wait until ready) → `/lineup/scan/start` → redirect to `/device?ip=<ip>&scan=1`.
+- **Restart + rescan:** `POST /device/restart` → `api-service` `/sys/restart/wait` (restart and wait until ready) → `/lineup/scan/start`, repeated only until the scan is seen running → redirect to `/device?ip=<ip>&scan=1`. Nothing else starts a scan: the progress stream and page only report it.
 - **Device I/O:** the API shells out to `hdhomerun_config` for tuner/sys commands and calls the device's HTTP API (`discover.json`, `lineup.json`, lineup scan) for the rest. Discovery needs LAN reachability from the container; where Docker networking blocks it, the UI asks for the device IP.
 
 Endpoint details: [API.md](API.md).

@@ -200,7 +200,10 @@ export default async function DevicePage({ searchParams }: Readonly<{ searchPara
         <section className="rounded-md border p-4">
           <h2 className="text-lg font-medium mb-2">Maintenance</h2>
           <RestartButton ip={ip!} />
-          <ScanProgress ip={ip!} source="Antenna" autoRedirect={true} active={scanFlag} />
+          {params?.scan === "failed" && (
+            <div className="mt-3 text-sm text-red-600">The lineup scan did not start. Use Restart device to try again.</div>
+          )}
+          <ScanProgress ip={ip!} autoRedirect={true} active={scanFlag} />
         </section>
       </div>
     </div>

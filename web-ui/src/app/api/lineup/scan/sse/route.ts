@@ -7,10 +7,9 @@ export const dynamic = "force-dynamic";
 export async function GET(req: NextRequest) {
   const ip = req.nextUrl.searchParams.get("ip");
   if (!ip) return Response.json({ error: "ip query param required" }, { status: 400 });
-  const source = req.nextUrl.searchParams.get("source") || "Antenna";
   try {
     // req.signal closes the upstream stream when the browser disconnects
-    const res = await apiFetch("/lineup/scan/sse", { ip, source, interval: "2.0" }, { signal: req.signal });
+    const res = await apiFetch("/lineup/scan/sse", { ip, interval: "2.0" }, { signal: req.signal });
     if (!res.ok || !res.body) return Response.json({ error: "upstream error" }, { status: res.status || 502 });
     return new Response(res.body, {
       headers: {
