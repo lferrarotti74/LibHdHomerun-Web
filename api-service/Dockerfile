@@ -24,12 +24,6 @@ LABEL org.opencontainers.image.title="HDHomeRun API Service" \
       org.opencontainers.image.base.digest="${BASE_DIGEST}"
 
 USER root
-# Ensure Python and curl are available (base image is Ubuntu)
-# The virtualenv avoids PEP 668 restrictions
-RUN apt-get update \
-    && apt-get install -y --no-install-recommends ca-certificates curl python3 python3-pip python3-venv \
-    && rm -rf /var/lib/apt/lists/* \
-    && python3 -m venv /opt/venv
 ENV PATH="/opt/venv/bin:$PATH"
 
 ENV LD_LIBRARY_PATH=/libhdhomerun
@@ -37,7 +31,16 @@ ENV HDHOMERUN_BIN=/libhdhomerun/hdhomerun_config
 
 WORKDIR /app
 COPY api-service/requirements.txt /app/requirements.txt
-RUN /opt/venv/bin/pip install --no-cache-dir -r /app/requirements.txt
+
+# Python and curl (the base image is Ubuntu); the virtualenv avoids PEP 668 restrictions.
+# pip is only needed to install the dependencies, so remove every copy of it afterwards.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ca-certificates curl python3 python3-venv \
+    && python3 -m venv /opt/venv \
+    && /opt/venv/bin/pip install --no-cache-dir -r /app/requirements.txt \
+    && /opt/venv/bin/pip uninstall -y pip \
+    && apt-get purge -y --auto-remove python3-venv python3-pip-whl \
+    && rm -rf /var/lib/apt/lists/*
 
 COPY api-service/libhdhomerun_api.py /app/libhdhomerun_api.py
 COPY api-service/main.py /app/main.py
