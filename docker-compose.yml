@@ -18,6 +18,7 @@ services:
       - API_SERVICE_KEY=${API_SERVICE_KEY:-}
     volumes:
       - ./api-service:/app
+      - lineup-data:/data
     healthcheck:
       test: ["CMD", "curl", "-f", "http://127.0.0.1:8000/health"]
       interval: 10s
@@ -40,3 +41,6 @@ services:
     depends_on:
       - api-service
     restart: unless-stopped
+
+volumes:
+  lineup-data:

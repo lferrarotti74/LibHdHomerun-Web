@@ -13,3 +13,9 @@ export interface TunerVchannel { vchannel?: string | number }
 export interface Program { program?: number; name?: string | null; raw?: string }
 export interface StreamInfo { programs?: Program[] }
 export interface ResolvedProgram { name?: string | null }
+export interface DiffLine { op: "+" | "-" | " " | "gap"; number: string; name: string }
+export interface LineupChanges {
+  available?: boolean; saved_at?: string; before?: number; after?: number;
+  added?: unknown[]; removed?: unknown[]; renamed?: unknown[];
+  lines?: DiffLine[];
+}

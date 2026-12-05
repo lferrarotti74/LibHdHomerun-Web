@@ -50,7 +50,8 @@ docker compose pull && docker compose up -d
 curl -f http://127.0.0.1:8000/health
 ```
 
-If a release changes the compose file, download it again first. The web UI footer
+If a release changes the compose file, download it again first (`v0.3.0` adds the
+`lineup-data` volume for saved channel lists). The web UI footer
 shows `HDHomeRun Dashboard vX.Y.Z (<commit>)`.
 
 (`TAG` belongs in `.env` only on such a compose-only host. In a development clone

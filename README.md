@@ -24,6 +24,7 @@ A modular development stack that exposes SiliconDust HDHomeRun device controls o
 - Orchestration — Docker Compose: `docker-compose.yml` builds from source; `docker-compose.local.yml` runs prebuilt, versioned images (used on the deploy host).
 
 ## Quick Start
+- Settings (optional): `cp .env.example .env`, then adjust. The API is unprotected while `API_SERVICE_KEY` is empty; set it (`openssl rand -hex 32`) to require an `X-API-Key` header on every endpoint except `/health` and `/readiness`.
 - Build from source and run: `docker compose up --build`
 - Build versioned images locally: `make rebuild-local` (builds `lferrarotti74/hdhomerun-*:<VERSION>` then starts `docker-compose.local.yml`)
 - API docs: `http://localhost:8000/docs`
@@ -34,11 +35,16 @@ A modular development stack that exposes SiliconDust HDHomeRun device controls o
 - `api-service/` — FastAPI app
   - `main.py` — routes (REST + SSE + WS)
   - `libhdhomerun_api.py` — CLI wrapper and parsers
-  - `Dockerfile`, `requirements.txt`
+  - `lineup_store.py` — saved channel lists
+  - `Dockerfile`, `requirements.txt`, `requirements-dev.txt`
+  - `tests/` — API and CLI wrapper tests
 - `web-ui/` — Next.js app
   - `src/app/device/page.tsx` — device view
   - `src/app/device/ScanProgress.tsx` — lineup scan UI (SSE + polling)
-  - `src/app/device/AutoRefresh.tsx`, `RestartButton.tsx`
+  - `src/app/device/AutoRefresh.tsx`, `RestartButton.tsx`, `restart/route.ts` (restart, then lineup scan)
+  - `src/app/api/` — proxy routes to the API
+  - `src/lib/` — API access, same-origin check, scan logic, formatting
+  - `test/` — tests for `src/lib/`
   - `Dockerfile`, `.gitignore`, `package.json`
 - `docker-compose.yml` — build-from-source stack (ports `8000`, `3000`)
 - `docker-compose.local.yml` — runs the prebuilt `hdhomerun-api` / `hdhomerun-web` images at `VERSION`
@@ -65,12 +71,14 @@ A modular development stack that exposes SiliconDust HDHomeRun device controls o
   - `WS /ws/tuner` — send `{"device":"<id|ip>","tuner":0}`; receive status updates
 
 ## Web UI Behavior
-- Device page reads `ip` and `scan=1` to display Maintenance.
+- The device page takes `ip` to select the device. `scan=1` shows lineup scan progress; `scan=failed` reports that the scan did not start.
 - Only the restart action starts a lineup scan; opening `scan=1` just shows progress. It streams via SSE; robust polling fallback (`/lineup/scan/parsed`) keeps progress visible even if SSE is unavailable.
+- The restart action first saves the channel list; the device page shows the channel count and, when the list changed, a summary and a diff. The first visit also saves a list if there is none. The API keeps one list per device in `/data` (the `lineup-data` volume).
 - During scans, tuner live updates are paused and a banner is shown; they resume automatically after completion.
 - The browser talks only to the web UI, which proxies REST and SSE calls to the API (`API_BASE_URL`) and adds the API key server-side.
 
 ## Environment & Compose
+- Published host ports: `API_PORT` (default `8000`) and `WEB_PORT` (default `3000`).
 - `api-service` env: `HDHOMERUN_BIN=/libhdhomerun/hdhomerun_config`, `LD_LIBRARY_PATH=/libhdhomerun`.
 - `web-ui` env (runtime): `API_BASE_URL` (from `WEB_API_BASE`, default `http://hdhomerun-api:8000`) and `API_SERVICE_KEY`.
 - `NEXT_REDIRECT_BASE` (optional): forces web redirects to use a specific origin (e.g., `http://<host>:3000` or `https://domain`). Compose passes it to the web-ui.
@@ -80,6 +88,11 @@ A modular development stack that exposes SiliconDust HDHomeRun device controls o
 - The image version lives in the `VERSION` file and is shown in the Web UI footer (`vX.Y.Z (<git hash>)`).
 - Release: `make bump V=vX.Y.Z` on `dev`, pull request to `main`; images are published to Docker Hub and GHCR. On the host (compose file and `.env` only): set `TAG` in `.env`, then `docker compose pull && docker compose up -d`.
 - Details, safeguards and rollback: see [RELEASING.md](RELEASING.md) and [Makefile.md](Makefile.md).
+
+## Tests
+- API: `pip install -r requirements-dev.txt && python -m pytest` in `api-service/`.
+- Web: `npm test` in `web-ui/`.
+- Details: [CONTRIBUTING.md](CONTRIBUTING.md#tests).
 
 ## Maintenance & Housekeeping
 - `.dockerignore` added at repo root to exclude `node_modules`, build artifacts, caches, and logs from Docker build context.

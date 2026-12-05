@@ -44,12 +44,14 @@ RUN apt-get update \
 
 COPY api-service/libhdhomerun_api.py /app/libhdhomerun_api.py
 COPY api-service/main.py /app/main.py
+COPY api-service/lineup_store.py /app/lineup_store.py
 
 # Licence notices for this project and the bundled libhdhomerun binaries
 COPY LICENSE THIRD_PARTY_NOTICES.md /usr/share/doc/libhdhomerun-web/
 COPY licenses/LGPL-2.1.txt /usr/share/doc/libhdhomerun-web/
 
-RUN chown -R 1001:1001 /app
+# /data holds the saved channel lists; a new named volume takes over its owner
+RUN mkdir -p /data && chown -R 1001:1001 /app /data
 
 USER 1001:1001
 

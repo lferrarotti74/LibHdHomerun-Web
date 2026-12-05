@@ -36,8 +36,8 @@ export default function ScanProgress({ ip, autoRedirect = true, active = false }
     setParsed(data);
     setOutcome(next);
     setError(null);
-    if (next === "done" && autoRedirect) router.push("/");
-  }, [router, autoRedirect]);
+    if (next === "done" && autoRedirect) router.push(`/device?${new URLSearchParams({ ip })}`);
+  }, [router, autoRedirect, ip]);
 
   // SSE subscription for live progress (may fail in some browsers/proxies)
   useEffect(() => {

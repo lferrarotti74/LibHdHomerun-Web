@@ -66,6 +66,8 @@ key. If `API_SERVICE_KEY` is empty, authentication is disabled.
 ## Lineup
 
 - `GET /lineup/json?ip=<ip>` → lineup as returned by the device.
+- `POST /lineup/snapshot?ip=<ip>` → saves the channel list, replacing the previous one: `{ saved_at, channels }`. `409` while a scan runs or when the list is empty.
+- `GET /lineup/changes?ip=<ip>` → `{ available, saved_at, before, after, added, removed, renamed }` and `lines` (diff lines `{ op, number, name }`) compared with the saved list; `{ available: false, reason, after }` when there is none or the last scan did not complete. With no saved list, a completed lineup is saved.
 - `GET /lineup/network_id?device=<d>` → `{ network_id }`
 - `GET /lineup/scan?device=<d>` → `{ scan }` (raw scan string)
 - `GET /lineup/scan/parsed?device=<d>` → `{ raw, state, progress, progress_percent, found }`
