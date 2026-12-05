@@ -55,7 +55,6 @@ A modular development stack that exposes SiliconDust HDHomeRun device controls o
   - `GET /devices` — discover devices
   - `GET /tuner/status?device=&tuner=` — tuner status
   - `POST /tuner/channel?device=&tuner=&channel=` — tune channel
-  - `GET /tuner/scan/{start|stop|status}?device=&tuner=` — channel scan control
   - `GET /lineup/scan?device=` — raw lineup scan state
   - `GET /lineup/scan/parsed?device=` — parsed scan progress
   - `POST /lineup/scan/start?ip=&source=` — start full lineup scan via device HTTP

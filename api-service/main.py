@@ -63,24 +63,6 @@ async def set_channel(device: str = Query(..., pattern=HOST_PATTERN), tuner: int
     except Exception as e:
         return JSONResponse(status_code=500, content={"error": str(e)})
 
-@app.get("/tuner/scan/start")
-async def start_scan(device: str = Query(..., pattern=HOST_PATTERN), tuner: int = Query(0)):
-    out = await cli.start_channelscan(device, tuner)
-    return {"result": out}
-
-@app.get("/tuner/scan/stop")
-async def stop_scan(device: str = Query(..., pattern=HOST_PATTERN), tuner: int = Query(0)):
-    out = await cli.stop_channelscan(device, tuner)
-    return {"result": out}
-
-@app.get("/tuner/scan/status")
-async def scan_status(device: str = Query(..., pattern=HOST_PATTERN), tuner: int = Query(0)):
-    try:
-        out = await cli.get_channelscan(device, tuner)
-        return {"status": out}
-    except Exception as e:
-        return JSONResponse(status_code=500, content={"error": str(e)})
-
 @app.get("/events/sse")
 async def events_sse(
     device: str = Query(..., pattern=HOST_PATTERN),

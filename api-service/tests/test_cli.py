@@ -90,9 +90,6 @@ def test_discover(monkeypatch, process, expected):
 
 @pytest.mark.parametrize("name, args, command", [
     ("set_channel", (0, "auto:1"), ["set", "/tuner0/channel", "auto:1"]),
-    ("get_channelscan", (0,), ["get", "/tuner0/channelscan"]),
-    ("start_channelscan", (0,), ["set", "/tuner0/channelscan", "start"]),
-    ("stop_channelscan", (0,), ["set", "/tuner0/channelscan", "stop"]),
     ("get_sys_hwmodel", (), ["get", "/sys/hwmodel"]),
     ("get_sys_model", (), ["get", "/sys/model"]),
     ("get_sys_version", (), ["get", "/sys/version"]),

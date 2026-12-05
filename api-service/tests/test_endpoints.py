@@ -12,7 +12,6 @@ ENDPOINTS = [
     ("get", "/devices", "discover", "devices"),
     ("get", f"/tuner/status?device={DEVICE}", "get_tuner_status", None),
     ("post", f"/tuner/channel?device={DEVICE}&channel=auto:1", "set_channel", "result"),
-    ("get", f"/tuner/scan/status?device={DEVICE}", "get_channelscan", "status"),
     ("get", f"/sys/features?device={DEVICE}", "get_sys_features", None),
     ("get", f"/sys/hwmodel?device={DEVICE}", "get_sys_hwmodel", "hwmodel"),
     ("get", f"/sys/model?device={DEVICE}", "get_sys_model", "model"),
@@ -71,12 +70,6 @@ def test_endpoint_reports_a_device_error(client, monkeypatch, method, url, name,
     response = client.request(method, url)
     assert response.status_code == 500
     assert response.json() == {"error": "no device"}
-
-
-@pytest.mark.parametrize("action", ["start", "stop"])
-def test_channel_scan_control(client, monkeypatch, action):
-    fake(monkeypatch, f"{action}_channelscan", result="ok")
-    assert client.get(f"/tuner/scan/{action}?device={DEVICE}").json() == {"result": "ok"}
 
 
 @pytest.mark.parametrize("ready, status", [(True, 200), (False, 503)])
