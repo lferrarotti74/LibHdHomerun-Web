@@ -20,6 +20,17 @@ function scanAfterRestart(ip: string): Promise<boolean> {
   });
 }
 
+// Save the channel list to compare with after the scan. A failure is logged and must not block the restart.
+async function saveLineup(ip: string): Promise<void> {
+  const failed = "Could not save the channel list before the restart:";
+  try {
+    const res = await apiFetch("/lineup/snapshot", { ip }, { method: "POST" });
+    if (!res.ok) console.error(failed, `API status ${res.status}`);
+  } catch (e) {
+    console.error(failed, String(e));
+  }
+}
+
 export async function POST(request: Request) {
   if (!isSameOrigin(request)) return crossOriginResponse();
   const formData = await request.formData();
@@ -27,8 +38,7 @@ export async function POST(request: Request) {
   const ip = typeof ipField === "string" ? ipField : "";
   if (!ip) return NextResponse.json({ error: "missing ip" }, { status: 400 });
 
-  // Save the channel list to compare with after the scan. A failure must not block the restart.
-  await apiFetch("/lineup/snapshot", { ip }, { method: "POST" }).catch(() => undefined);
+  await saveLineup(ip);
 
   try {
     const res = await apiFetch("/sys/restart/wait", { device: ip, target: "self", timeout: "40", interval: "2" }, { method: "POST" });
