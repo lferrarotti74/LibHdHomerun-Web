@@ -56,7 +56,6 @@ key. If `API_SERVICE_KEY` is empty, authentication is disabled.
 - `GET /tuner/streaminfo` → `{ programs: [...], tsid, onid }`
 - `GET /tuner/program` → `{ program }` (current program)
 - `GET /tuner/program/by_vchannel?device=<d>&tuner=<n>&vchannel=<int>` → `{ vchannel, name, ... }` (`name` is `null` when not found)
-- `GET /tuner/scan/start`, `GET /tuner/scan/stop` → `{ result }`; `GET /tuner/scan/status` → `{ status }` (per-tuner channel scan via the CLI).
 
 > **Note:** `/tuner/program` takes no program number and only returns the program
 > currently selected on the tuner (a `get` on `/tunerN/program`). It cannot look up

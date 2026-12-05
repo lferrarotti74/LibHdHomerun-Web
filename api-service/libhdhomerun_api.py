@@ -126,15 +126,6 @@ class HDHomeRunCLI:
     async def set_channel(self, device: str, tuner: int, channel: str) -> str:
         return await self._run([device, "set", f"/tuner{tuner}/channel", channel])
 
-    async def get_channelscan(self, device: str, tuner: int) -> str:
-        return await self._run([device, "get", f"/tuner{tuner}/channelscan"])
-
-    async def start_channelscan(self, device: str, tuner: int) -> str:
-        return await self._run([device, "set", f"/tuner{tuner}/channelscan", "start"])
-
-    async def stop_channelscan(self, device: str, tuner: int) -> str:
-        return await self._run([device, "set", f"/tuner{tuner}/channelscan", "stop"])
-
     def binary_info(self) -> Dict[str, object]:
         path = self.binary
         exists = bool(path) and os.path.exists(path)
