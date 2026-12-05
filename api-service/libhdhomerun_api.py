@@ -5,6 +5,37 @@ import os
 import re
 import json
 
+def _to_int(value: str) -> Optional[int]:
+    try:
+        return int(value)
+    except ValueError:
+        return None
+
+
+def _parse_program_line(line: str) -> Dict[str, object]:
+    # Format A: "2124: 40 Boing HD"  => service_id: 2124, vchannel: 40, name: Boing HD
+    m_a = re.match(r"^(\d+):\s*(\d+)\s+(\S.*)$", line)
+    if m_a:
+        service_id = int(m_a.group(1))
+        return {
+            "program": service_id,  # keep compatibility with prior shape
+            "service_id": service_id,
+            "vchannel": int(m_a.group(2)),
+            "name": m_a.group(3).strip(),
+            "raw": line,
+        }
+    # Format B: "program 40 Cine34 HD" or "program=40"
+    m_b = re.match(r"^program(?:\s+|=)(\d+)(?:\s+(\S.*))?$", line)
+    if m_b:
+        return {
+            "program": int(m_b.group(1)),
+            "name": (m_b.group(2) or "").strip(),
+            "raw": line,
+        }
+    # Preserve unknown lines
+    return {"raw": line}
+
+
 class HDHomeRunCLI:
     def __init__(self, binary: Optional[str] = None):
         env_bin = os.getenv("HDHOMERUN_BIN")
@@ -193,33 +224,7 @@ class HDHomeRunCLI:
             elif line.startswith("onid="):
                 onid = line.split("=", 1)[1]
             else:
-                # Format A: "2124: 40 Boing HD"  => service_id: 2124, vchannel: 40, name: Boing HD
-                m_a = re.match(r"^(\d+):\s*(\d+)\s+(.*)$", line)
-                if m_a:
-                    service_id = int(m_a.group(1))
-                    vch = int(m_a.group(2))
-                    name = (m_a.group(3) or "").strip()
-                    programs.append({
-                        "program": service_id,  # keep compatibility with prior shape
-                        "service_id": service_id,
-                        "vchannel": vch,
-                        "name": name,
-                        "raw": line,
-                    })
-                    continue
-                # Format B: "program 40 Cine34 HD" or "program=40"
-                m_b = re.match(r"^(?:program\s+|program=)(\d+)(?:\s+(.*))?$", line)
-                if m_b:
-                    prog_num = int(m_b.group(1))
-                    prog_name = (m_b.group(2) or "").strip()
-                    programs.append({
-                        "program": prog_num,
-                        "name": prog_name,
-                        "raw": line,
-                    })
-                else:
-                    # Preserve unknown lines
-                    programs.append({"raw": line})
+                programs.append(_parse_program_line(line))
         return {"programs": programs, "tsid": tsid, "onid": onid}
 
     async def get_program_by_vchannel(self, device: str, tuner: int, vchannel: int) -> Dict[str, object]:
@@ -268,27 +273,18 @@ class HDHomeRunCLI:
             "progress_percent": None,
             "found": None,
         }
-        try:
-            parts = raw.split()
-            for p in parts:
-                if p.startswith("state="):
-                    result["state"] = p.split("=", 1)[1]
-                elif p.startswith("progress="):
-                    val = p.split("=", 1)[1]
-                    result["progress"] = val
-                    if val.endswith("%"):
-                        try:
-                            result["progress_percent"] = int(val[:-1])
-                        except ValueError:
-                            pass
-                elif p.startswith("found="):
-                    try:
-                        result["found"] = int(p.split("=", 1)[1])
-                    except ValueError:
-                        result["found"] = None
-        except Exception:
-            # Keep raw for debugging
-            pass
+        for p in raw.split():
+            key, sep, val = p.partition("=")
+            if not sep:
+                continue
+            if key == "state":
+                result["state"] = val
+            elif key == "progress":
+                result["progress"] = val
+                if val.endswith("%"):
+                    result["progress_percent"] = _to_int(val[:-1])
+            elif key == "found":
+                result["found"] = _to_int(val)
         return result
 
     async def start_lineup_scan_http(self, ip: str, source: Optional[str] = None) -> Dict[str, object]:

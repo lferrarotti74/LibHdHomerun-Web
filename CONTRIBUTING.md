@@ -80,6 +80,7 @@ Images are published by `.github/workflows/publish.yml` (see [RELEASING.md](RELE
 - Web: `npm test` in `web-ui/` (Node's built-in runner, files in `web-ui/test/`).
 - API: `pip install -r requirements-dev.txt && python -m pytest` in `api-service/`.
 - CI runs both. Device access is faked: tests never touch a tuner.
+- The SonarCloud job also sends coverage for the Python code and the web `.ts` files (`.tsx` components are excluded).
 - `.github/workflows/docker-scout-api.yml` and `docker-scout-web.yml` scan the images for vulnerabilities on pull requests that change them, and weekly. A run fails when an image no longer meets the four listed policies; it is not a required check.
 
 ## Pull Requests
