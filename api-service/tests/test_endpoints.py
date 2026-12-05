@@ -127,3 +127,25 @@ def test_websocket_requires_the_api_key(monkeypatch):
     assert client.get("/sys/model?device=a", headers={"X-API-Key": "wrong"}).status_code == 401
     fake(monkeypatch, "get_sys_model", result="m")
     assert client.get("/sys/model?device=a", headers={"X-API-Key": "secret"}).status_code == 200
+
+
+def test_tuner_events_report_a_device_error_and_go_on(monkeypatch):
+    fake(monkeypatch, "get_tuner_status", error=RuntimeError("no device"))
+    waits = []
+
+    async def no_wait(seconds):
+        waits.append(seconds)
+
+    monkeypatch.setattr(main.asyncio, "sleep", no_wait)
+
+    async def two_events():
+        response = await main.events_sse(DEVICE, 0, 1.0)
+        events = response.body_iterator
+        try:
+            return [await anext(events), await anext(events)]
+        finally:
+            await events.aclose()
+
+    error = {"event": "error", "data": '{"error": "no device"}'}
+    assert asyncio.run(two_events()) == [error, error]
+    assert waits == [1.0]

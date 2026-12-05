@@ -204,3 +204,23 @@ def test_restart_and_wait(monkeypatch):
 def test_restart_and_wait_reports_errors(monkeypatch, failure):
     result = restart(monkeypatch, **{failure: RuntimeError("gone")})
     assert (result["ready"], result["error"]) == (False, "gone")
+
+
+def test_program_by_vchannel_skips_a_non_numeric_channel(monkeypatch):
+    cli = HDHomeRunCLI()
+
+    async def streaminfo(device, tuner):
+        return {"programs": [{"vchannel": "x"}, {"vchannel": "40", "name": "News"}]}
+
+    monkeypatch.setattr(cli, "get_tuner_streaminfo", streaminfo)
+    assert asyncio.run(cli.get_program_by_vchannel(DEVICE, 0, 40))["name"] == "News"
+
+
+def test_scan_parsing_ignores_words_without_a_value(monkeypatch):
+    cli = HDHomeRunCLI()
+
+    async def scan(device):
+        return "noise state=complete"
+
+    monkeypatch.setattr(cli, "get_lineup_scan", scan)
+    assert asyncio.run(cli.parse_lineup_scan(DEVICE))["state"] == "complete"
