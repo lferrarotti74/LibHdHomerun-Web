@@ -208,7 +208,8 @@ class HDHomeRunCLI:
         onid: Optional[str] = None
         for line in out.splitlines():
             line = line.strip()
-            if not line:
+            # An idle tuner answers "none"
+            if not line or line == "none":
                 continue
             if line.startswith("tsid="):
                 tsid = line.split("=", 1)[1]

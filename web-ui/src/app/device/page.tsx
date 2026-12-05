@@ -3,6 +3,7 @@ import RestartButton from "./RestartButton";
 import AutoRefresh from "./AutoRefresh";
 import ScanProgress from "./ScanProgress";
 import { apiFetch } from "@/lib/api";
+import { formatBitrate } from "@/lib/format";
 import type { DiscoverResponse, Program, ResolvedProgram, StreamInfo, SysInfo, TunerStatus, TunerTarget, TunerVchannel } from "@/lib/types";
 
 // Called on the server only: talks to the API directly, never via the request's Host header.
@@ -189,7 +190,7 @@ export default async function DevicePage({ searchParams }: Readonly<{ searchPara
                     <span className="whitespace-nowrap">Symbol Quality: <span className={pctClass(seq, locked)}>{seq}%</span></span>
                   </div>
                   {tuned && (
-                    <div className="text-xs opacity-70 mt-1">Rate: {bpsNum} bps · {ppsNum} pps</div>
+                    <div className="text-xs opacity-70 mt-1">Rate: {formatBitrate(bpsNum)} · {ppsNum} pps</div>
                   )}
                 </div>
               );
