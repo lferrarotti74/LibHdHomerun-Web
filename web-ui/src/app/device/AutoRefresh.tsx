@@ -2,18 +2,24 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useActivity } from "./useActivity";
 
-export default function AutoRefresh({ intervalMs = 2000, enabled = true, showToggle = true }: Readonly<{ intervalMs?: number; enabled?: boolean; showToggle?: boolean }>) {
+// Paused during a restart or a scan, whatever the toggle says
+export default function AutoRefresh({ intervalMs = 2000, paused = false, showToggle = true }: Readonly<{ intervalMs?: number; paused?: boolean; showToggle?: boolean }>) {
   const router = useRouter();
-  const [isEnabled, setIsEnabled] = useState<boolean>(enabled);
+  const [isEnabled, setIsEnabled] = useState<boolean>(true);
+  const { restarting } = useActivity();
+  const isPaused = paused || restarting;
+  let label = isEnabled ? "Auto-refresh: On" : "Auto-refresh: Off";
+  if (isPaused) label = "Auto-refresh: Paused";
 
   useEffect(() => {
-    if (!isEnabled) return;
+    if (!isEnabled || isPaused) return;
     const id = setInterval(() => {
       router.refresh();
     }, intervalMs);
     return () => clearInterval(id);
-  }, [router, intervalMs, isEnabled]);
+  }, [router, intervalMs, isEnabled, isPaused]);
 
   if (!showToggle) return null;
 
@@ -24,8 +30,9 @@ export default function AutoRefresh({ intervalMs = 2000, enabled = true, showTog
         className="rounded border px-2 py-1"
         onClick={() => setIsEnabled((v) => !v)}
         aria-pressed={isEnabled}
+        disabled={isPaused}
       >
-        {isEnabled ? "Auto-refresh: On" : "Auto-refresh: Off"}
+        {label}
       </button>
       <button
         type="button"

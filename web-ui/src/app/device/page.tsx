@@ -71,10 +71,15 @@ export default async function DevicePage({ searchParams }: Readonly<{ searchPara
     );
   }
 
-  const lineupChanges = scanFlag ? null : await fetchJson<Changes>("/lineup/changes", { ip });
+  // A running scan is shown even when the address does not ask for it, e.g. after a reload
+  const scanState = await fetchJson<{ state?: string | null }>("/lineup/scan/parsed", { device: ip });
+  const scanRunning = scanState?.state === "running";
+  const scanView = scanFlag || scanRunning;
+
+  const lineupChanges = scanView ? null : await fetchJson<Changes>("/lineup/changes", { ip });
 
   // Sys info: skip during scan to avoid transient device errors
-  const [hwmodelRes, modelRes, versionRes] = scanFlag
+  const [hwmodelRes, modelRes, versionRes] = scanView
     ? [null, null, null]
     : await Promise.all([
         fetchJson<SysInfo>("/sys/hwmodel", { device: ip }),
@@ -82,9 +87,9 @@ export default async function DevicePage({ searchParams }: Readonly<{ searchPara
         fetchJson<SysInfo>("/sys/version", { device: ip }),
       ]);
 
-  const hwmodel = hwmodelRes?.hwmodel || (scanFlag ? "-" : "unknown");
-  const model = modelRes?.model || (scanFlag ? "-" : "unknown");
-  const version = versionRes?.version || (scanFlag ? "-" : "unknown");
+  const hwmodel = hwmodelRes?.hwmodel || (scanView ? "-" : "unknown");
+  const model = modelRes?.model || (scanView ? "-" : "unknown");
+  const version = versionRes?.version || (scanView ? "-" : "unknown");
 
   // Discover: get TunerCount to drive dynamic tuner list (fallback: 2)
   const discoverRes = await fetchJson<DiscoverResponse>("/discover/json", { ip });
@@ -95,27 +100,27 @@ export default async function DevicePage({ searchParams }: Readonly<{ searchPara
   // Use dynamic tuner indexes
   const tunerIndexes = Array.from({ length: tunerCount }, (_, i) => i);
 
-  const tunerStatuses = scanFlag
+  const tunerStatuses = scanView
     ? tunerIndexes.map(() => null)
     : await Promise.all(
         tunerIndexes.map((t) => fetchJson<TunerStatus>("/tuner/status", { device: ip!, tuner: String(t) }))
       );
-  const tunerTargets = scanFlag
+  const tunerTargets = scanView
     ? tunerIndexes.map(() => null)
     : await Promise.all(
         tunerIndexes.map((t) => fetchJson<TunerTarget>("/tuner/target", { device: ip!, tuner: String(t) }))
       );
-  const tunerVchannels = scanFlag
+  const tunerVchannels = scanView
     ? tunerIndexes.map(() => null)
     : await Promise.all(
         tunerIndexes.map((t) => fetchJson<TunerVchannel>("/tuner/vchannel", { device: ip!, tuner: String(t) }))
       );
-  const tunerStreaminfo = scanFlag
+  const tunerStreaminfo = scanView
     ? tunerIndexes.map(() => null)
     : await Promise.all(
         tunerIndexes.map((t) => fetchJson<StreamInfo>("/tuner/streaminfo", { device: ip!, tuner: String(t) }))
       );
-  const resolvedPrograms = scanFlag
+  const resolvedPrograms = scanView
     ? await Promise.all(tunerIndexes.map(() => Promise.resolve(null)))
     : await Promise.all(
         tunerIndexes.map((t, idx) => {
@@ -127,7 +132,7 @@ export default async function DevicePage({ searchParams }: Readonly<{ searchPara
         })
       );
 
-  const streamingAny = !scanFlag && tunerTargets.some((x) => !!x?.target && x.target !== "none");
+  const streamingAny = !scanView && tunerTargets.some((x) => !!x?.target && x.target !== "none");
 
   return (
     <div className="flex-1 bg-background text-foreground">
@@ -143,14 +148,14 @@ export default async function DevicePage({ searchParams }: Readonly<{ searchPara
                 Detected {tunerCount} tuners
               </a>
             </span>
-            <AutoRefresh intervalMs={streamingAny ? 2000 : 5000} enabled={!scanFlag} showToggle={true} />
+            <AutoRefresh intervalMs={streamingAny ? 2000 : 5000} paused={scanView} showToggle={true} />
             <Link href="/" className="rounded border px-3 py-1">Back</Link>
           </div>
         </header>
 
         <section className="rounded-md border p-4 mb-6">
           <h2 className="text-lg font-medium mb-2">Tuners</h2>
-          {scanFlag && (
+          {scanView && (
             <div className="mb-3 text-xs opacity-80">Tuner updates paused during lineup scan. Live stats will resume after completion.</div>
           )}
           <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,30rem),1fr))] gap-4">
@@ -203,11 +208,11 @@ export default async function DevicePage({ searchParams }: Readonly<{ searchPara
 
         <section className="rounded-md border p-4">
           <h2 className="text-lg font-medium mb-2">Maintenance</h2>
-          <RestartButton ip={ip!} />
+          <RestartButton ip={ip!} scanRunning={scanRunning} />
           {params?.scan === "failed" && (
             <div className="mt-3 text-sm text-red-600">The lineup scan did not start. Use Restart device to try again.</div>
           )}
-          <ScanProgress ip={ip!} autoRedirect={true} active={scanFlag} />
+          <ScanProgress ip={ip!} autoRedirect={true} active={scanView} />
           <LineupChanges changes={lineupChanges} />
         </section>
       </div>
