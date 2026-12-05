@@ -156,3 +156,8 @@ def test_parse_program_line_formats(monkeypatch, line, expected):
 def test_parse_lineup_scan_values(monkeypatch, output, expected):
     parsed = run_cli(monkeypatch, output, lambda cli: cli.parse_lineup_scan("192.0.2.1"))
     assert tuple(parsed[k] for k in ("state", "progress", "progress_percent", "found")) == expected
+
+
+def test_streaminfo_of_an_idle_tuner_has_no_programs(monkeypatch):
+    info = run_cli(monkeypatch, "none\n", lambda cli: cli.get_tuner_streaminfo("192.0.2.1", 0))
+    assert info == {"programs": [], "tsid": None, "onid": None}
