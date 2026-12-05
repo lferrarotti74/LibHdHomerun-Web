@@ -126,3 +126,33 @@ def test_parse_streaminfo(monkeypatch):
         {"program": 42, "name": "", "raw": "program=42"},
         {"raw": "something else"},
     ], sort_keys=True)
+
+
+@pytest.mark.parametrize("line, expected", [
+    ("2124:40 Boing HD", {"program": 2124, "service_id": 2124, "vchannel": 40, "name": "Boing HD"}),
+    ("  7:  5   Rai   Uno  ", {"program": 7, "service_id": 7, "vchannel": 5, "name": "Rai   Uno"}),
+    ("2124:\t40\tBoing", {"program": 2124, "service_id": 2124, "vchannel": 40, "name": "Boing"}),
+    ("program   41    Cine HD", {"program": 41, "name": "Cine HD"}),
+    ("program 41", {"program": 41, "name": ""}),
+    ("program=42 Cine HD", {"program": 42, "name": "Cine HD"}),
+    # Not a recognised format: kept as it is
+    ("2124: 40", {}),
+    ("program=x", {}),
+    ("program= 42", {}),
+    ("program41", {}),
+])
+def test_parse_program_line_formats(monkeypatch, line, expected):
+    info = run_cli(monkeypatch, line, lambda cli: cli.get_tuner_streaminfo("192.0.2.1", 0))
+    assert info["programs"] == [{**expected, "raw": line.strip()}]
+
+
+@pytest.mark.parametrize("output, expected", [
+    ("state=complete progress=100% found=322", ("complete", "100%", 100, 322)),
+    ("state=running progress=x% found=y", ("running", "x%", None, None)),
+    ("state=running progress=8", ("running", "8", None, None)),
+    ("found=3 found=bad", (None, None, None, None)),
+    ("", (None, None, None, None)),
+])
+def test_parse_lineup_scan_values(monkeypatch, output, expected):
+    parsed = run_cli(monkeypatch, output, lambda cli: cli.parse_lineup_scan("192.0.2.1"))
+    assert tuple(parsed[k] for k in ("state", "progress", "progress_percent", "found")) == expected
