@@ -59,3 +59,8 @@ test("proxy hides the details of a failed request", async (t) => {
   assert.equal(res.status, 500);
   assert.deepEqual(await res.json(), { error: "proxy error" });
 });
+
+test("proxy assumes JSON when the API sends no content type", async (t) => {
+  fakeFetch(t, () => new Response(null, { status: 204 }));
+  assert.equal((await proxy("/devices")).headers.get("content-type"), "application/json");
+});
