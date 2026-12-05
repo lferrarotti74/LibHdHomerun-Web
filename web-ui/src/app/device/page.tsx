@@ -2,9 +2,10 @@ import Link from "next/link";
 import RestartButton from "./RestartButton";
 import AutoRefresh from "./AutoRefresh";
 import ScanProgress from "./ScanProgress";
+import LineupChanges from "./LineupChanges";
 import { apiFetch } from "@/lib/api";
 import { formatBitrate } from "@/lib/format";
-import type { DiscoverResponse, Program, ResolvedProgram, StreamInfo, SysInfo, TunerStatus, TunerTarget, TunerVchannel } from "@/lib/types";
+import type { DiscoverResponse, LineupChanges as Changes, Program, ResolvedProgram, StreamInfo, SysInfo, TunerStatus, TunerTarget, TunerVchannel } from "@/lib/types";
 
 // Called on the server only: talks to the API directly, never via the request's Host header.
 async function fetchJson<T>(path: string, params: Record<string, string>): Promise<T | null> {
@@ -69,6 +70,8 @@ export default async function DevicePage({ searchParams }: Readonly<{ searchPara
       </div>
     );
   }
+
+  const lineupChanges = scanFlag ? null : await fetchJson<Changes>("/lineup/changes", { ip });
 
   // Sys info: skip during scan to avoid transient device errors
   const [hwmodelRes, modelRes, versionRes] = scanFlag
@@ -205,6 +208,7 @@ export default async function DevicePage({ searchParams }: Readonly<{ searchPara
             <div className="mt-3 text-sm text-red-600">The lineup scan did not start. Use Restart device to try again.</div>
           )}
           <ScanProgress ip={ip!} autoRedirect={true} active={scanFlag} />
+          <LineupChanges changes={lineupChanges} />
         </section>
       </div>
     </div>

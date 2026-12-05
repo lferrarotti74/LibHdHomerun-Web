@@ -27,6 +27,9 @@ export async function POST(request: Request) {
   const ip = typeof ipField === "string" ? ipField : "";
   if (!ip) return NextResponse.json({ error: "missing ip" }, { status: 400 });
 
+  // Save the channel list to compare with after the scan. A failure must not block the restart.
+  await apiFetch("/lineup/snapshot", { ip }, { method: "POST" }).catch(() => undefined);
+
   try {
     const res = await apiFetch("/sys/restart/wait", { device: ip, target: "self", timeout: "40", interval: "2" }, { method: "POST" });
     const data = await res.json();

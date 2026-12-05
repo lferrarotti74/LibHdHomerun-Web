@@ -5,12 +5,15 @@ from fastapi import FastAPI, WebSocket, WebSocketDisconnect, Query, Request
 from fastapi.responses import JSONResponse
 from sse_starlette.sse import EventSourceResponse
 
+import lineup_store
 from libhdhomerun_api import HDHomeRunCLI
 from fastapi.middleware.cors import CORSMiddleware
 
 import json
 import os
 import re
+import time
+from datetime import datetime, timezone
 
 # Accepted input. Values end up in URLs and in hdhomerun_config arguments, so a device
 # is a device id, an IPv4 address or a plain hostname, and nothing else.
@@ -220,6 +223,65 @@ async def lineup_scan_sse(ip: str = Query(..., pattern=HOST_PATTERN), interval: 
                 yield {"event": "error", "data": json.dumps({"error": str(e)})}
             await asyncio.sleep(interval)
     return EventSourceResponse(event_generator())
+
+async def current_lineup(ip: str):
+    device_id = str((await cli.get_discover_json(ip))["data"]["DeviceID"])
+    channels = lineup_store.channel_map((await cli.get_lineup_json(ip))["data"])
+    return device_id, channels
+
+# The device page refreshes every few seconds: reuse a comparison for a while
+CHANGES_TTL = 30
+changes_cache: Dict[str, tuple] = {}
+
+def save_lineup(device_id: str, channels: Dict[str, str]) -> str:
+    saved_at = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    lineup_store.save(device_id, channels, saved_at)
+    changes_cache.clear()
+    return saved_at
+
+@app.post("/lineup/snapshot")
+async def lineup_snapshot(ip: str = Query(..., pattern=HOST_PATTERN)):
+    try:
+        # A list read during a scan is partial: keep the one already saved
+        if (await cli.parse_lineup_scan(ip)).get("state") == "running":
+            return JSONResponse(status_code=409, content={"error": "scan running"})
+        device_id, channels = await current_lineup(ip)
+        if not channels:
+            return JSONResponse(status_code=409, content={"error": "empty lineup"})
+        return {"saved_at": save_lineup(device_id, channels), "channels": len(channels)}
+    except Exception as e:
+        return JSONResponse(status_code=500, content={"error": str(e)})
+
+@app.get("/lineup/changes")
+async def lineup_changes(ip: str = Query(..., pattern=HOST_PATTERN)):
+    cached = changes_cache.get(ip)
+    if cached and time.monotonic() - cached[0] < CHANGES_TTL:
+        return cached[1]
+    try:
+        device_id, channels = await current_lineup(ip)
+        saved = lineup_store.load(device_id)
+        state = (await cli.parse_lineup_scan(ip)).get("state")
+        if state == "running":
+            return {"available": False, "reason": "scan_running"}
+        if not saved:
+            # First visit: this list is what a later scan is compared with
+            if state == "complete" and channels:
+                save_lineup(device_id, channels)
+            return {"available": False, "reason": "no_snapshot", "after": len(channels)}
+        if state != "complete":
+            return {"available": False, "reason": "scan_not_complete", "after": len(channels)}
+        result = {
+            "available": True,
+            "saved_at": saved["saved_at"],
+            "before": len(saved["channels"]),
+            "after": len(channels),
+            **lineup_store.compare(saved["channels"], channels),
+            "lines": lineup_store.diff_lines(saved["channels"], channels),
+        }
+        changes_cache[ip] = (time.monotonic(), result)
+        return result
+    except Exception as e:
+        return JSONResponse(status_code=500, content={"error": str(e)})
 
 @app.post("/lineup/scan/start")
 async def lineup_scan_start(ip: str = Query(..., pattern=HOST_PATTERN), source: Optional[str] = Query("Antenna", pattern=WORD_PATTERN)):

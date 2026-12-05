@@ -381,7 +381,7 @@ class HDHomeRunCLI:
         # Fetch http://<ip>/lineup.json using curl to avoid extra deps
         url = f"http://{ip}/lineup.json"
         proc = await asyncio.create_subprocess_exec(
-            "curl", "-sS", url,
+            "curl", "-sS", "--fail", "--max-time", "10", url,
             stdout=asyncio.subprocess.PIPE,
             stderr=asyncio.subprocess.PIPE,
         )
@@ -399,7 +399,7 @@ class HDHomeRunCLI:
         # Fetch http://<ip>/discover.json which includes TunerCount and device metadata
         url = f"http://{ip}/discover.json"
         proc = await asyncio.create_subprocess_exec(
-            "curl", "-sS", url,
+            "curl", "-sS", "--fail", "--max-time", "10", url,
             stdout=asyncio.subprocess.PIPE,
             stderr=asyncio.subprocess.PIPE,
         )

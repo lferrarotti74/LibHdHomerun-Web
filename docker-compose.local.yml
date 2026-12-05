@@ -14,6 +14,8 @@ services:
       - LD_LIBRARY_PATH=/libhdhomerun
       - HDHOMERUN_BIN=/libhdhomerun/hdhomerun_config
       - API_SERVICE_KEY=${API_SERVICE_KEY:-}
+    volumes:
+      - lineup-data:/data
     healthcheck:
       test: ["CMD", "curl", "-f", "http://127.0.0.1:8000/health"]
       interval: 10s
@@ -35,3 +37,6 @@ services:
       api-service:
         condition: service_healthy
     restart: unless-stopped
+
+volumes:
+  lineup-data:
