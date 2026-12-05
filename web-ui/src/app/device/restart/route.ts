@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { apiFetch } from "@/lib/api";
+import { saveLineup } from "@/lib/lineup";
 import { crossOriginResponse, isSameOrigin } from "@/lib/same-origin";
 import { startScanOnce } from "@/lib/scan";
 
@@ -27,8 +28,7 @@ export async function POST(request: Request) {
   const ip = typeof ipField === "string" ? ipField : "";
   if (!ip) return NextResponse.json({ error: "missing ip" }, { status: 400 });
 
-  // Save the channel list to compare with after the scan. A failure must not block the restart.
-  await apiFetch("/lineup/snapshot", { ip }, { method: "POST" }).catch(() => undefined);
+  await saveLineup(() => apiFetch("/lineup/snapshot", { ip }, { method: "POST" }));
 
   try {
     const res = await apiFetch("/sys/restart/wait", { device: ip, target: "self", timeout: "40", interval: "2" }, { method: "POST" });

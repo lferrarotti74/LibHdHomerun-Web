@@ -73,7 +73,7 @@ A modular development stack that exposes SiliconDust HDHomeRun device controls o
 ## Web UI Behavior
 - The device page takes `ip` to select the device. `scan=1` shows lineup scan progress; `scan=failed` reports that the scan did not start.
 - Only the restart action starts a lineup scan; opening `scan=1` just shows progress. It streams via SSE; robust polling fallback (`/lineup/scan/parsed`) keeps progress visible even if SSE is unavailable.
-- The restart action first saves the channel list; the device page shows the channel count and, when the list changed, a summary and a diff. The first visit also saves a list if there is none. The API keeps one list per device in `/data` (the `lineup-data` volume).
+- The restart action first saves the channel list; the device page shows the channel count and the time of the saved list it was compared with and, when the list changed, a summary and a diff. The first visit also saves a list if there is none. The API keeps one list per device in `/data` (the `lineup-data` volume). Each save is logged by the API; a failed save before a restart is logged by the web UI.
 - During scans, tuner live updates are paused and a banner is shown; they resume automatically after completion.
 - The browser talks only to the web UI, which proxies REST and SSE calls to the API (`API_BASE_URL`) and adds the API key server-side.
 

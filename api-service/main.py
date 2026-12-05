@@ -10,6 +10,7 @@ from libhdhomerun_api import HDHomeRunCLI
 from fastapi.middleware.cors import CORSMiddleware
 
 import json
+import logging
 import os
 import re
 import time
@@ -19,6 +20,9 @@ from datetime import datetime, timezone
 # is a device id, an IPv4 address or a plain hostname, and nothing else.
 HOST_PATTERN = r"^[A-Za-z0-9]([A-Za-z0-9.-]{0,251}[A-Za-z0-9])?$"
 WORD_PATTERN = r"^[A-Za-z0-9_-]{1,32}$"
+
+# Uvicorn's logger, so that messages reach the container log
+logger = logging.getLogger("uvicorn.error")
 
 app = FastAPI()
 cli = HDHomeRunCLI()
@@ -237,6 +241,7 @@ def save_lineup(device_id: str, channels: Dict[str, str]) -> str:
     saved_at = datetime.now(timezone.utc).isoformat(timespec="seconds")
     lineup_store.save(device_id, channels, saved_at)
     changes_cache.clear()
+    logger.info("Saved the channel list of device %s: %d channels", device_id, len(channels))
     return saved_at
 
 @app.post("/lineup/snapshot")

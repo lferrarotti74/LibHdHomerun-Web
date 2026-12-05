@@ -124,3 +124,10 @@ def test_diff_lines_show_changes_with_context():
 def test_channels_are_sorted_by_number():
     after = {"10.1": "c", "2": "a", "10": "b"}
     assert [c["number"] for c in lineup_store.compare({}, after)["added"]] == ["2", "10", "10.1"]
+
+
+def test_each_save_is_logged(device, client, caplog):
+    with caplog.at_level("INFO", logger="uvicorn.error"):
+        changes(client)
+    assert "Saved the channel list of device" in caplog.text
+    assert "3 channels" in caplog.text
