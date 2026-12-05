@@ -35,7 +35,7 @@ jobs:
     # Must cover everything the reusable workflow declares, or the run fails at startup
     permissions:
       contents: write # create the tag and the release
-    uses: lferrarotti74/github-workflows-templates/.github/workflows/create-release.yml@128ba586707fd81eb4f919f40054bb221ecb347d
+    uses: lferrarotti74/github-workflows-templates/.github/workflows/create-release.yml@21cbd8db43724aba682ab504f0c44df492ba25a1
     with:
       tag: ${{ inputs.tag }}
       dry_run: ${{ inputs.dry_run }}
