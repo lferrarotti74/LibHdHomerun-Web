@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import { setActivity } from "@/lib/activity";
 import { scanOutcome, type ScanOutcome } from "@/lib/scan";
 
 interface ParsedScan {
@@ -24,7 +24,6 @@ function ScanMessage({ outcome, parsed }: Readonly<{ outcome: ScanOutcome; parse
 
 // Shows the progress of a lineup scan. It never starts one: the restart action does that.
 export default function ScanProgress({ ip, autoRedirect = true, active = false }: Readonly<{ ip: string; autoRedirect?: boolean; active?: boolean }>) {
-  const router = useRouter();
   const [parsed, setParsed] = useState<ParsedScan>({});
   const [outcome, setOutcome] = useState<ScanOutcome>("waiting");
   const [error, setError] = useState<string | null>(null);
@@ -36,12 +35,15 @@ export default function ScanProgress({ ip, autoRedirect = true, active = false }
     setParsed(data);
     setOutcome(next);
     setError(null);
-    if (next === "done" && autoRedirect) router.push(`/device?${new URLSearchParams({ ip })}`);
-  }, [router, autoRedirect, ip]);
+    if (next !== "waiting") setActivity({ scanning: next === "running" });
+    // A full load: the page may already be at this address
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+    if (next === "done" && autoRedirect) window.location.assign(`/device?${new URLSearchParams({ ip })}`);
+  }, [autoRedirect, ip]);
 
   // SSE subscription for live progress (may fail in some browsers/proxies)
   useEffect(() => {
-    if (!active) return; // gate until restart route sets scan=1
+    if (!active) return; // only while a scan is shown
     const es = new EventSource(`/api/lineup/scan/sse?${new URLSearchParams({ ip })}`);
     const onProgress = (ev: MessageEvent) => {
       try {

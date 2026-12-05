@@ -9,7 +9,7 @@ Thanks for your interest in contributing! This project exposes HDHomeRun device 
 - Build and run versioned images locally: `make rebuild-local` (compose-only hosts: see [RELEASING.md](RELEASING.md))
   - API docs at `http://localhost:8000/docs`
   - Web UI at `http://localhost:3000`
-  - Optional: set `NEXT_REDIRECT_BASE` to ensure server-side redirects use your host/proto.
+  - Optional: set `NEXT_REDIRECT_BASE` to your public address if a reverse proxy changes the host name.
 
 ## Code Layout
 

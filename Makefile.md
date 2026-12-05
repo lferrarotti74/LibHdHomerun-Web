@@ -12,7 +12,7 @@ Version comes only from the `VERSION` file (not overridable via `.env` or CLI). 
 - `API_PORT`: Local API port (default: `8000`)
 - `WEB_PORT`: Local Web port (default: `3000`)
 - `WEB_API_BASE`: API URL the web UI server uses at runtime, passed as `API_BASE_URL` (default: `http://hdhomerun-api:8000`)
-- `NEXT_REDIRECT_BASE`: Optional origin to force redirects (e.g., `http://host:3000`), read by the web-ui container
+- `NEXT_REDIRECT_BASE`: Optional public address, accepted as an origin behind a reverse proxy (e.g., `http://host:3000`), read by the web-ui container
 - `NO_CACHE`: If set (default: `1`), adds `--no-cache` to builds
 - `PULL`: If set (default: `1`), adds `--pull` to builds
 

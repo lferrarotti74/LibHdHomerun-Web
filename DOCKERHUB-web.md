@@ -76,7 +76,7 @@ To upgrade, set `TAG` in `.env` to the new version and run `docker compose pull 
 |---|---|---|
 | `API_BASE_URL` | `http://hdhomerun-api:8000` | Where the web server reaches the API |
 | `API_SERVICE_KEY` | empty | Must match the API's key |
-| `NEXT_REDIRECT_BASE` | empty | Origin used for redirects, for example behind a reverse proxy |
+| `NEXT_REDIRECT_BASE` | empty | Public address, needed when a reverse proxy changes the host name |
 
 ## 🔒 Security
 

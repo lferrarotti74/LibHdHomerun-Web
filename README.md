@@ -72,6 +72,8 @@ A modular development stack that exposes SiliconDust HDHomeRun device controls o
 
 ## Web UI Behavior
 - The device page takes `ip` to select the device. `scan=1` shows lineup scan progress; `scan=failed` reports that the scan did not start.
+- The restart runs in the background: the page stays open, shows `Restarting device…`, pauses auto-refresh and then opens the scan progress.
+- A running scan is shown even without `scan=1`, for example after a reload. The restart button is disabled during a restart or a scan.
 - Only the restart action starts a lineup scan; opening `scan=1` just shows progress. It streams via SSE; robust polling fallback (`/lineup/scan/parsed`) keeps progress visible even if SSE is unavailable.
 - The restart action first saves the channel list; the device page shows the channel count and the time of the saved list it was compared with and, when the list changed, a summary and a diff. The first visit also saves a list if there is none. The API keeps one list per device in `/data` (the `lineup-data` volume). Each save is logged by the API; a failed save before a restart is logged by the web UI.
 - During scans, tuner live updates are paused and a banner is shown; they resume automatically after completion.
@@ -81,7 +83,7 @@ A modular development stack that exposes SiliconDust HDHomeRun device controls o
 - Published host ports: `API_PORT` (default `8000`) and `WEB_PORT` (default `3000`).
 - `api-service` env: `HDHOMERUN_BIN=/libhdhomerun/hdhomerun_config`, `LD_LIBRARY_PATH=/libhdhomerun`.
 - `web-ui` env (runtime): `API_BASE_URL` (from `WEB_API_BASE`, default `http://hdhomerun-api:8000`) and `API_SERVICE_KEY`.
-- `NEXT_REDIRECT_BASE` (optional): forces web redirects to use a specific origin (e.g., `http://<host>:3000` or `https://domain`). Compose passes it to the web-ui.
+- `NEXT_REDIRECT_BASE` (optional): the public address of the web UI (e.g., `http://<host>:3000` or `https://domain`), accepted as an origin behind a reverse proxy that changes the host name. Compose passes it to the web-ui.
 - No automatic hot reload: the web-ui runs `next start` (production build) and the API runs `uvicorn` without `--reload`. After code changes rebuild and restart (`make rebuild-local`, or `docker compose up --build`). The dev compose bind-mounts only `api-service/` (so `docker compose restart api-service` picks up API edits); the web-ui is not mounted because that would hide the `node_modules`/`.next` built into the image.
 
 ## Versioning & Deployment

@@ -127,6 +127,4 @@ The footer on every page shows the deployed version (see [RELEASING.md](RELEASIN
 `POST /api/lineup/scan/start` and `POST /device/restart` refuse (`403`) requests whose
 `Origin` is another site. Behind a reverse proxy that changes the host name, set
 `NEXT_REDIRECT_BASE` to the public address. Requests without `Origin` (e.g. `curl`) are accepted.
-| `POST /device/restart` (form field `ip`) | `/sys/restart/wait`, then `/lineup/scan/start` until the scan is seen running (up to 3 attempts), then redirects to `/device?ip=<ip>&scan=1`, or `&scan=failed` |
-
-The redirect origin is built from `X-Forwarded-Proto` + `Host`, or from `NEXT_REDIRECT_BASE` when set.
+| `POST /device/restart` (form field `ip`) | `/sys/restart/wait`, then `/lineup/scan/start` until the scan is seen running (up to 3 attempts), then returns `{ ready, scanning }` |
