@@ -38,8 +38,7 @@ def _order(number: str):
     return [int(part) if part.isdigit() else 0 for part in number.split(".")]
 
 
-def diff_lines(before: Dict[str, str], after: Dict[str, str], context: int = 2) -> List[Dict[str, str]]:
-    """The two lists as diff lines: "-" old, "+" new, " " unchanged around a change, "gap" for skipped ones."""
+def _all_lines(before: Dict[str, str], after: Dict[str, str]) -> List[Dict[str, str]]:
     lines = []
     for n in sorted(before.keys() | after.keys(), key=_order):
         if before.get(n) == after.get(n):
@@ -49,16 +48,21 @@ def diff_lines(before: Dict[str, str], after: Dict[str, str], context: int = 2) 
             lines.append({"op": "-", "number": n, "name": before[n]})
         if n in after:
             lines.append({"op": "+", "number": n, "name": after[n]})
+    return lines
 
-    keep = set()
-    for i, line in enumerate(lines):
-        if line["op"] != " ":
-            keep.update(range(i - context, i + context + 1))
+
+def diff_lines(before: Dict[str, str], after: Dict[str, str], context: int = 2) -> List[Dict[str, str]]:
+    """The two lists as diff lines: "-" old, "+" new, " " unchanged around a change, "gap" for skipped ones."""
+    lines = _all_lines(before, after)
+    changed = [i for i, line in enumerate(lines) if line["op"] != " "]
+    if not changed:
+        return []
+    keep = {j for i in changed for j in range(i - context, i + context + 1)}
     result = []
     for i, line in enumerate(lines):
         if i in keep:
             result.append(line)
-        elif keep and (not result or result[-1]["op"] != "gap"):
+        elif not result or result[-1]["op"] != "gap":
             result.append({"op": "gap", "number": "", "name": ""})
     return result
 
