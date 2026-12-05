@@ -54,15 +54,17 @@ def test_run_returns_output(monkeypatch):
 
 def test_run_raises_on_failure(monkeypatch):
     spawns(monkeypatch, Process(returncode=1, stderr=b"bad\n"))
+    call = HDHomeRunCLI()._run([])
     with pytest.raises(RuntimeError, match="hdhomerun_config error: bad"):
-        asyncio.run(HDHomeRunCLI()._run([]))
+        asyncio.run(call)
 
 
 def test_run_kills_a_hung_process(monkeypatch):
     process = Process(hang=True)
     spawns(monkeypatch, process)
+    call = HDHomeRunCLI()._run([], timeout=0.01)
     with pytest.raises(asyncio.TimeoutError):
-        asyncio.run(HDHomeRunCLI()._run([], timeout=0.01))
+        asyncio.run(call)
     assert process.killed
 
 
