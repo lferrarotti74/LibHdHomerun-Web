@@ -25,7 +25,7 @@ jobs:
       fail-fast: false
       matrix:
         image: [api, web]
-    uses: lferrarotti74/github-workflows-templates/.github/workflows/dockerhub-description.yml@21cbd8db43724aba682ab504f0c44df492ba25a1
+    uses: lferrarotti74/github-workflows-templates/.github/workflows/dockerhub-description.yml@add5ae01b3210099a0330f3823b176124c843881
     with:
       repository: lferrarotti74/hdhomerun-${{ matrix.image }}
       readme_filepath: ./DOCKERHUB-${{ matrix.image }}.md
