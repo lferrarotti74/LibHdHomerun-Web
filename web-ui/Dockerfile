@@ -45,7 +45,8 @@ ENV NEXT_TELEMETRY_DISABLED=1
 # Security updates that the Node base image does not include yet
 RUN apt-get update \
     && apt-get install -y --no-install-recommends --only-upgrade \
-        libpam-modules libpam-modules-bin libpam-runtime libpam0g zlib1g \
+        bsdutils libblkid1 libc-bin libc6 libmount1 libpam-modules libpam-modules-bin \
+        libpam-runtime libpam0g libsmartcols1 libuuid1 mount util-linux util-linux-extra zlib1g \
     && rm -rf /var/lib/apt/lists/*
 
 # Install runtime deps only, then remove npm: the app runs with node alone, and the
