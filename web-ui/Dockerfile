@@ -8,7 +8,7 @@ ARG VERSION=dev
 
 WORKDIR /app
 COPY package.json package-lock.json ./
-RUN npm config set bin-links true && npm ci
+RUN npm config set bin-links true && npm ci --ignore-scripts
 COPY . .
 ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1
@@ -46,13 +46,14 @@ ENV NEXT_TELEMETRY_DISABLED=1
 RUN apt-get update \
     && apt-get install -y --no-install-recommends --only-upgrade \
         bsdutils libblkid1 libc-bin libc6 libmount1 libpam-modules libpam-modules-bin \
-        libpam-runtime libpam0g libsmartcols1 libuuid1 mount util-linux util-linux-extra zlib1g \
+        libpam-runtime libpam0g libsmartcols1 libuuid1 login mount passwd util-linux \
+        util-linux-extra zlib1g \
     && rm -rf /var/lib/apt/lists/*
 
 # Install runtime deps only, then remove npm: the app runs with node alone, and the
 # packages bundled inside npm would otherwise ship (and be scanned) with the image
 COPY --from=builder /app/package.json /app/package-lock.json ./
-RUN npm config set bin-links true && npm ci --omit=dev && npm cache clean --force \
+RUN npm config set bin-links true && npm ci --ignore-scripts --omit=dev && npm cache clean --force \
     && rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx /root/.npm
 
 # Copy built app assets
